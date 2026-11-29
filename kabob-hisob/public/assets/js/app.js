@@ -11,12 +11,44 @@
   const qty = (v) => num(v).toFixed(3).replace(/\.?0+$/, '') || '0';
   const kg = (v) => `${qty(v)} kg`;
   const dt = (s) => (s ? `${s.slice(8, 10)}.${s.slice(5, 7)} ${s.slice(11, 16)}` : '');
+  const dmy = (s) => (s ? `${s.slice(8, 10)}.${s.slice(5, 7)}.${s.slice(0, 4)}` : '');
   const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent' }).format(new Date());
   const monthStart = () => today().slice(0, 8) + '01';
   const can = (p) => !!state.user && state.user.permissions.includes(p);
   const view = (html) => { $('#view').innerHTML = html; };
   const kpi = (label, value, cls = '', sub = '') =>
     `<div class="card"><div class="kpi-label">${esc(label)}</div><div class="kpi-value ${cls}">${value}</div>${sub ? `<div class="kpi-sub">${sub}</div>` : ''}</div>`;
+  // Minimal chiziqli ikonalar (Wallet uslubi)
+  const ICONS = {
+    home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    box: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
+    flame: '<path d="M12 22c3.9 0 7-2.9 7-6.8 0-3.7-2.6-5.9-4-9.2-1 2-2.1 3-3.6 3.2.3-2.4-.6-4.6-2.1-6.2-.8 4.4-5.3 7.2-5.3 12.2C4 19.1 8.1 22 12 22z"/>',
+    receipt: '<path d="M6 2.5h12V21l-3-2-3 2-3-2-3 2z"/><path d="M9 7.5h6M9 11.5h6M9 15.5h3.5"/>',
+    chart: '<path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    down: '<path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/>',
+    coins: '<circle cx="12" cy="12" r="9"/><path d="M14.8 9.4c-.5-.9-1.5-1.4-2.8-1.4-1.6 0-2.8.8-2.8 1.9s1.2 1.7 2.8 2 2.8.9 2.8 2-1.2 2-2.8 2c-1.3 0-2.4-.5-2.9-1.5M12 6.2V8m0 8v1.8"/>',
+    up: '<path d="m3 16 6-6 4 4 8-8M15 6h6v6"/>',
+    trend: '<path d="M3 20h18M7 16V9m5 7V5m5 11v-4"/>',
+    scale: '<path d="M6 20h12M12 4v16M5 8h14M5 8l-2.5 6a3 3 0 0 0 5 0zM19 8l-2.5 6a3 3 0 0 0 5 0z"/>',
+    alert: '<path d="M12 3 2 20h20zM12 10v4M12 17.5v.01"/>',
+    chevron: '<path d="m9 6 6 6-6 6"/>',
+    moon: '<path d="M20.5 13.5A8.5 8.5 0 1 1 10.5 3.5a6.6 6.6 0 0 0 10 10z"/>',
+    logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  };
+  const ic = (name) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+  const tg = () => (window.Telegram && window.Telegram.WebApp) || null;
+  const haptic = (kind) => { try { const t = tg(); if (t && t.HapticFeedback) t.HapticFeedback.notificationOccurred(kind); } catch (_) { /* yo'q */ } };
+  /** Wallet ro'yxat qatori: rangli dumaloq ikona, nom, izoh, o'ng tomonda qiymat. */
+  const assetRow = ({ icon, tint, title, sub = '', value = '', valueCls = '', href = '', cls = '', labelCls = 'name' }) => {
+    const tag = href ? 'a' : 'div';
+    return `<${tag} class="item has-avatar ${cls}"${href ? ` href="${href}"` : ''}>
+      <span class="avatar" style="--tint:${tint}">${icon}</span>
+      <div class="main"><div class="${labelCls}">${esc(title)}</div>${sub ? `<div class="meta">${sub}</div>` : ''}</div>
+      <div class="amount ${valueCls}">${value}</div>${href ? `<span class="chev">${ic('chevron')}</span>` : ''}
+    </${tag}>`;
+  };
   const unitLabel = { kg: 'kg', litr: 'litr', dona: 'dona' };
   const CATS = { meat: 'Go\'sht', flour: 'Un', fat: 'Yog\'', vegetable: 'Sabzavot', spice: 'Ziravor', fuel: 'Yoqilg\'i', packaging: 'Qadoq/sixi', other: 'Boshqa' };
   const TYPES = { kabob: 'Kabob', somsa: 'Somsa', other: 'Boshqa' };
@@ -58,6 +90,7 @@
     el.className = `toast ${kind}`;
     el.textContent = message;
     $('#toasts').appendChild(el);
+    if (kind === 'success' || kind === 'error') haptic(kind);
     setTimeout(() => el.remove(), kind === 'error' ? 5200 : 2800);
   }
 
@@ -214,16 +247,16 @@
   }
 
   const NAV = [
-    { href: '#/home', label: 'Bosh sahifa', ico: '🏠', perm: 'dashboard.view' },
-    { href: '#/inventory', label: 'Ombor', ico: '📦', perm: 'inventory.view' },
-    { href: '#/production', label: 'Ishlab chiqarish', ico: '🔥', perm: 'production.view' },
-    { href: '#/sales', label: 'Savdo', ico: '🧾', perm: 'sales.view' },
-    { href: '#/reports', label: 'Hisobot', ico: '📊', perm: 'reports.view' },
+    { href: '#/home', label: 'Bosh sahifa', ico: 'home', perm: 'dashboard.view' },
+    { href: '#/inventory', label: 'Ombor', ico: 'box', perm: 'inventory.view' },
+    { href: '#/production', label: 'Ishlab chiqarish', ico: 'flame', perm: 'production.view' },
+    { href: '#/sales', label: 'Savdo', ico: 'receipt', perm: 'sales.view' },
+    { href: '#/reports', label: 'Hisobot', ico: 'chart', perm: 'reports.view' },
   ];
 
   function buildNav() {
     $('#bottomnav').innerHTML = NAV.filter((n) => can(n.perm))
-      .map((n) => `<a href="${n.href}" data-href="${n.href}"><span class="ico">${n.ico}</span>${esc(n.label)}</a>`).join('');
+      .map((n) => `<a href="${n.href}" data-href="${n.href}"><span class="ico">${ic(n.ico)}</span>${esc(n.label)}</a>`).join('');
   }
 
   function markNav(hash) {
@@ -247,7 +280,9 @@
     let hash = location.hash || '#/home';
     if (!ROUTES.some(([re]) => re.test(hash))) hash = '#/home';
     if (location.hash !== hash) history.replaceState(null, '', hash);
+    $('#modal').hidden = true; // sahifa almashganda ochiq oyna yopiladi
     markNav(hash.startsWith('#/product') ? '' : hash);
+    syncBackButton(hash);
     const [re, fn, perm] = ROUTES.find(([r]) => r.test(hash));
     if (!can(perm)) {
       view('<div class="center muted">Bu bo\'lim sizga ochiq emas.</div>');
@@ -263,6 +298,14 @@
     }
   }
   window.addEventListener('hashchange', navigate);
+
+  /** Pastki menyuda yo'q sahifalarda Telegram'ning "Orqaga" tugmasini ko'rsatish. */
+  function syncBackButton(hash) {
+    const t = tg();
+    if (!t || !t.BackButton) return;
+    const inner = !NAV.some((n) => n.href === hash);
+    try { if (inner) t.BackButton.show(); else t.BackButton.hide(); } catch (_) { /* eski versiya */ }
+  }
 
   function rerender() { return navigate(); }
 
@@ -280,39 +323,57 @@
       return `<rect class="bar" x="${(i * w + w * 0.18).toFixed(1)}" y="${(110 - h).toFixed(1)}" width="${(w * 0.64).toFixed(1)}" height="${h.toFixed(1)}" rx="3"><title>${esc(x.day)}: ${money(x.revenue)}</title></rect>`
         + (d.daily.length <= 10 ? `<text class="lbl" x="${(i * w + w / 2).toFixed(1)}" y="124" text-anchor="middle">${esc(x.day.slice(8, 10))}</text>` : '');
     }).join('');
-    const tiles = state.products.filter((p) => p.is_active).map((p) => `
-      <a class="tile" href="#/product/${p.id}">
-        <span class="emoji">${p.product_type === 'kabob' ? '🍢' : p.product_type === 'somsa' ? '🥟' : '🍽️'}</span>
-        <b>${esc(p.name)}</b>
-        <span class="small muted">Tayyor: ${p.finished_stock} dona${can('sales.manage') ? ` · ${money(p.sale_price)}` : ''}</span>
-        ${p.has_recipe ? '' : '<span class="badge warn">Retsept yo\'q</span>'}
-      </a>`).join('');
-    const low = d.stock.ingredients_low.map((i) => `<div class="item"><div class="main"><div class="name">${esc(i.name)}</div><div class="meta">Qoldiq: ${kg(i.stock)} · minimal: ${kg(i.min_stock)}</div></div><span class="badge danger">Kam</span></div>`).join('');
+    const emoji = (type) => (type === 'kabob' ? '🍢' : type === 'somsa' ? '🥟' : '🍽️');
+    const tint = (type) => (type === 'kabob' ? '#ff9500' : type === 'somsa' ? '#ffcc00' : '#8e8e93');
+    const tiles = state.products.filter((p) => p.is_active).map((p) => assetRow({
+      icon: emoji(p.product_type), tint: tint(p.product_type), title: p.name, href: `#/product/${p.id}`, cls: 'tile',
+      sub: `Tayyor: ${p.finished_stock} dona${p.has_recipe ? '' : ' · <span class="badge warn">Retsept yo\'q</span>'}`,
+      value: money(p.sale_price),
+    })).join('');
+    const sign = (v) => (v >= 0 ? 'pos' : 'neg');
+    const metrics = [
+      fin && { icon: ic('up'), tint: '#34c759', title: 'Yalpi foyda', sub: 'Savdo − sotilgan tannarx', value: money(t.gross_profit), valueCls: sign(t.gross_profit) },
+      fin && { icon: ic('trend'), tint: '#007aff', title: 'Sof foyda', sub: 'Yalpi foyda − xarajat', value: money(t.net_profit), valueCls: sign(t.net_profit) },
+      fin && { icon: ic('receipt'), tint: '#5856d6', title: 'Sotilgan tannarx', sub: `Ishlab chiqarish: ${money(t.input_cost)}`, value: money(t.cogs) },
+      { icon: ic('coins'), tint: '#ff3b30', title: 'Xarajatlar', value: money(t.expenses), href: can('expenses.view') ? '#/expenses' : '' },
+      { icon: ic('flame'), tint: '#ff9500', title: 'Ishlab chiqarildi', sub: `Sotildi: ${t.sold} dona`, value: `${t.produced} dona` },
+      { icon: ic('scale'), tint: '#af52de', title: 'Go\'sht sarfi', sub: `Tozalashda yo'qotish: ${kg(d.meat.trim_loss_kg)}`, value: kg(d.meat.used_kg) },
+    ].filter(Boolean).map((m) => assetRow({ ...m, labelCls: 'name kpi-label' })).join('');
+    const stockRows = d.stock.finished.map((f) => assetRow({
+      icon: emoji(f.product_type), tint: tint(f.product_type), title: f.name,
+      sub: fin ? `Qiymati: ${money(f.value)}` : 'Tayyor mahsulot', value: `${fmtInt(f.qty)} dona`,
+    })).join('');
+    const low = d.stock.ingredients_low.map((i) => assetRow({
+      icon: ic('alert'), tint: '#ff3b30', title: i.name, sub: `Minimal: ${kg(i.min_stock)}`, value: kg(i.stock), valueCls: 'neg',
+    })).join('');
+    const action = (id, icon, label, href = '') => (href
+      ? `<a class="action" href="${href}"><span class="circle">${ic(icon)}</span>${label}</a>`
+      : `<button class="action" id="${id}"><span class="circle">${ic(icon)}</span>${label}</button>`);
+    const actions = [
+      can('sales.manage') && action('qSale', 'receipt', 'Savdo'),
+      can('production.manage') && action('qProd', 'flame', 'Ishlab'),
+      can('inventory.manage') && action('qBuy', 'down', 'Kirim'),
+      can('expenses.view') && action('', 'coins', 'Xarajat', '#/expenses'),
+    ].filter(Boolean).join('');
+    const [whole, cur] = [fmtInt(t.revenue), 'UZS'];
 
     view(`
-      <div class="h-title">Bosh sahifa</div>
       <div class="seg" role="tablist">${['day', 'week', 'month'].map((p) =>
         `<button data-period="${p}" class="${p === period ? 'active' : ''}">${pLabel[p]}</button>`).join('')}</div>
 
       <div class="card hero">
-        <div class="kpi-label">Sof savdo · ${esc(d.period.from)} — ${esc(d.period.to)}</div>
-        <div class="kpi-value big">${money(t.revenue)}</div>
-        <div class="kpi-sub">${t.sales_count} ta chek · o'rtacha chek ${money(t.average_check)}</div>
+        <div class="kpi-label">Sof savdo</div>
+        <div class="balance">${whole} <span class="cur">${cur}</span></div>
+        <div class="kpi-sub">${t.sales_count} ta chek · o'rtacha ${money(t.average_check)}</div>
+        <div class="kpi-sub">${esc(dmy(d.period.from))}${d.period.from !== d.period.to ? ' — ' + esc(dmy(d.period.to)) : ''}</div>
       </div>
+      ${actions ? `<div class="actions">${actions}</div>` : ''}
 
-      <div class="grid2" style="margin-top:10px">
-        ${fin
-          ? kpi('Yalpi foyda', money(t.gross_profit), t.gross_profit >= 0 ? 'pos' : 'neg', 'Savdo − sotilgan tannarx')
-          : kpi('Ishlab chiqarildi', `${t.produced} dona`)}
-        ${fin
-          ? kpi('Sof foyda', money(t.net_profit), t.net_profit >= 0 ? 'pos' : 'neg', 'Yalpi foyda − xarajat')
-          : kpi('Sotildi', `${t.sold} dona`)}
-        ${kpi('Xarajatlar', money(t.expenses))}
-        ${fin ? kpi('Sotilgan tannarx', money(t.cogs), '', `Ishlab chiqarish: ${money(t.input_cost)}`) : kpi('Go\'sht sarfi', kg(d.meat.used_kg), '', `Tozalashda yo'qotish: ${kg(d.meat.trim_loss_kg)}`)}
-      </div>
+      <h2 class="section">Ko'rsatkichlar</h2>
+      <div class="list">${metrics}</div>
 
-      <h2 class="section">Tezkor bo'limlar</h2>
-      <div class="grid2">${tiles || '<div class="muted">Mahsulotlar yo\'q</div>'}</div>
+      <h2 class="section">Kabob va somsa</h2>
+      <div class="list">${tiles || '<div class="muted">Mahsulotlar yo\'q</div>'}</div>
 
       <h2 class="section">Kunlik savdo</h2>
       <div class="card">
@@ -321,23 +382,18 @@
           : '<div class="muted small">Bu davrda savdo yo\'q</div>'}
       </div>
 
-      <h2 class="section">Ombor</h2>
-      <div class="grid2">
-        ${d.stock.finished.map((f) => kpi(f.name, `${f.qty} dona`, '', fin ? `Qiymati: ${money(f.value)}` : '')).join('')}
-      </div>
+      <h2 class="section">Tayyor mahsulot qoldig'i</h2>
+      <div class="list">${stockRows || '<div class="muted">Qoldiq yo\'q</div>'}</div>
       ${low ? `<h2 class="section">Minimal qoldiq ogohlantirishi</h2><div class="list">${low}</div>` : ''}
-
-      <h2 class="section">Tezkor amallar</h2>
-      <div class="grid3">
-        ${can('sales.manage') ? '<button class="btn secondary small" id="qSale">🧾 Savdo</button>' : ''}
-        ${can('production.manage') ? '<button class="btn secondary small" id="qProd">🔥 Ishlab chiqarish</button>' : ''}
-        ${can('expenses.manage') ? '<a class="btn secondary small" style="text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center" href="#/expenses">💸 Xarajat</a>' : ''}
-      </div>
+      ${can('users.manage') ? `<h2 class="section">Boshqaruv</h2><div class="list">${assetRow({
+        icon: ic('gear'), tint: '#8e8e93', title: 'Admin panel', sub: 'Xodimlar, rollar, sozlamalar, audit', href: '#/admin',
+      })}</div>` : ''}
     `);
 
     document.querySelectorAll('[data-period]').forEach((b) => b.addEventListener('click', () => { state.period = b.dataset.period; rerender(); }));
     const qs = $('#qSale'); if (qs) qs.addEventListener('click', () => openSaleModal());
     const qp = $('#qProd'); if (qp) qp.addEventListener('click', () => openProductionModal());
+    const qb = $('#qBuy'); if (qb) qb.addEventListener('click', () => { state.invTab = 'purchases'; location.hash = '#/inventory'; openPurchaseModal(); });
   }
 
   async function loadRefsSilent() {
@@ -690,8 +746,8 @@
       };
       const editor = rowEditor($('#sRows', root), rows, (r) => `
         <select class="input" data-k="product_id">${active.map((p) => `<option value="${p.id}" ${String(p.id) === String(r.product_id) ? 'selected' : ''}>${esc(p.name)} (${p.finished_stock} dona)</option>`).join('')}</select>
-        <input class="input" data-k="quantity" inputmode="numeric" value="${esc(r.quantity)}" aria-label="Soni">
-        <input class="input price" data-k="unit_price" inputmode="decimal" value="${esc(r.unit_price)}" aria-label="Narx">
+        <input class="input" data-k="quantity" inputmode="numeric" value="${esc(r.quantity)}" placeholder="Soni" aria-label="Soni">
+        <input class="input price" data-k="unit_price" inputmode="decimal" value="${esc(r.unit_price)}" placeholder="Narx" aria-label="Narx">
         <input class="input" data-k="discount_amount" inputmode="decimal" value="${esc(r.discount_amount)}" placeholder="Chegirma" aria-label="Chegirma">`, recalc);
       $('#sAdd', root).addEventListener('click', () => editor.add({ product_id: String(active[0].id), quantity: '1', unit_price: String(active[0].sale_price), discount_amount: '0' }));
       root.addEventListener('change', (e) => {
@@ -1138,6 +1194,25 @@
     state.csrf = '';
     showLogin();
   });
+
+  // Topbar: SVG ikonalar
+  $('#themeBtn').innerHTML = ic('moon');
+  $('#logoutBtn').innerHTML = ic('logout');
+
+  // Telegram integratsiyasi: tema ranglari, header rangi, "Orqaga" tugmasi
+  (function initTelegram() {
+    const t = tg();
+    if (!t || !t.initData) return;
+    document.documentElement.classList.add('tg');
+    const applyScheme = () => document.documentElement.classList.toggle('tg-dark', t.colorScheme === 'dark');
+    applyScheme();
+    try {
+      t.setHeaderColor('secondary_bg_color');
+      t.setBackgroundColor('secondary_bg_color');
+      t.onEvent('themeChanged', applyScheme);
+      t.BackButton.onClick(() => { if (history.length > 1) history.back(); else location.hash = '#/home'; });
+    } catch (_) { /* eski Telegram versiyasi */ }
+  })();
 
   bootstrap();
 })();
