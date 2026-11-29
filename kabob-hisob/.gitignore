@@ -1,0 +1,9 @@
+# Maxfiy konfiguratsiya (DB parol, bot token) — gitga kirmaydi
+config/config.php
+
+# Testlar va vaqtinchalik fayllar
+tests/.*
+*.log
+*.swp
+.DS_Store
+vendor/
