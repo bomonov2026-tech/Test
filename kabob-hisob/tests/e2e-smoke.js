@@ -3,11 +3,18 @@
  *   1) php tests/run.php            (test bazani tayyorlaydi)
  *   2) php -S 127.0.0.1:8099 -t public tests/http-router.php
  *   3) node tests/e2e-smoke.js
+ * Bitta faylli versiya uchun: SINGLE=1 BASE=http://127.0.0.1:8098/ node tests/e2e-smoke.js
  * Test bazada owner (telegram_id 111111) va oshpaz (333333) bo'lishi kerak.
  */
 const { chromium } = require('playwright');
 
 const BASE = process.env.BASE || 'http://127.0.0.1:8099/';
+// API manzili: ko'p faylli — /api/yo'l, bitta faylli — index.php?r=/yo'l
+const apiUrl = (path) => {
+  if (!process.env.SINGLE) return `${BASE}api${path}`;
+  const [route, query] = path.split('?');
+  return `${BASE}index.php?r=${encodeURIComponent(route)}${query ? '&' + query : ''}`;
+};
 const errors = [];
 let failures = 0;
 const ok = (name, cond, extra = '') => {
@@ -34,12 +41,12 @@ async function devLogin(page, tgId) {
 }
 
 async function csrf(page) {
-  const r = await page.request.get(BASE + 'api/auth/me');
+  const r = await page.request.get(apiUrl('/auth/me'));
   return (await r.json()).data.csrf;
 }
 
 async function api(page, method, path, body, token) {
-  const r = await page.request.fetch(BASE + 'api' + path, {
+  const r = await page.request.fetch(apiUrl(path), {
     method,
     headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token },
     data: body === undefined ? undefined : JSON.stringify(body),
@@ -61,7 +68,7 @@ async function api(page, method, path, body, token) {
 
   // Ma'lumot tayyorlash (API orqali): kirimlar va retseptlar
   const tok = await csrf(page);
-  const ings = (await (await page.request.get(BASE + 'api/ingredients')).json()).data;
+  const ings = (await (await page.request.get(apiUrl('/ingredients'))).json()).data;
   const id = (name) => ings.find((i) => i.name === name).id;
   const seedPurchase = await api(page, 'POST', '/purchases', {
     purchase_date: new Date().toISOString().slice(0, 10),
@@ -73,7 +80,7 @@ async function api(page, method, path, body, token) {
     ],
   }, tok);
   ok('API: kirim yaratildi', seedPurchase.status === 200, JSON.stringify(seedPurchase.json));
-  const products = (await (await page.request.get(BASE + 'api/products')).json()).data;
+  const products = (await (await page.request.get(apiUrl('/products'))).json()).data;
   const kabob = products.find((p) => p.code === 'KABOB');
   const somsa = products.find((p) => p.code === 'SOMSA');
   const rk = await api(page, 'POST', `/products/${kabob.id}/recipe`, { yield_qty: 10, items: [
@@ -177,7 +184,7 @@ async function api(page, method, path, body, token) {
   ok('hisobot: sof foyda kartasi (owner)', (await page.locator('.kpi-label', { hasText: 'Sof foyda' }).count()) === 1);
   ok('hisobot: mahsulotlar jadvali', (await page.locator('table.tbl tbody tr').count()) === 2);
   const csvBtn = (await page.locator('#rCsv').count()) === 1;
-  const csvRes = await page.request.get(BASE + 'api/reports/export?from=2026-11-01&to=2026-11-30');
+  const csvRes = await page.request.get(apiUrl('/reports/export?from=2026-11-01&to=2026-11-30'));
   const csvText = await csvRes.text();
   ok('hisobot: Excel (CSV) tugmasi va fayl (BOM, ;)', csvBtn && csvRes.status() === 200 && csvText.charCodeAt(0) === 0xFEFF && csvText.includes(';'));
 

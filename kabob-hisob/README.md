@@ -2,6 +2,8 @@
 
 Kabob va somsa oshxonasining **ichki** hisob-kitobi, ombori, ishlab chiqarishi, savdosi, xarajatlari va hisobotlari uchun Telegram Mini App.
 
+> **Bitta faylli versiya (PHP 7.4+):** [`single/index.php`](single/index.php) — butun ilova bitta faylda, `.htaccess` va migratsiya buyrug'isiz. Yo'riqnoma: [`single/README.md`](single/README.md).
+
 > To'lov integratsiyasi yo'q (Click, Payme, Stripe, bank API va boshqalar). Ilova kassadagi to'lovni qayta ishlamaydi — faqat ichki hisob-kitob va boshqaruv uchun.
 
 ## Texnologiyalar
