@@ -19,9 +19,9 @@ const MAX_FAILS  = 5;      // shuncha noto'g'ri paroldan keyin vaqtincha bloklan
 const LOCK_SEC   = 600;    // bloklash vaqti (soniya)
 const MIN_PASS   = 6;
 
-const PAGES       = ['dash', 'sales', 'prod', 'buy', 'exp', 'debt', 'stock', 'calc', 'products', 'recipes', 'rep', 'users', 'pw'];
-const BOSS_PAGES  = ['products', 'recipes', 'rep', 'users'];
-const BOSS_ACTIONS = ['sale_del', 'prod_del', 'buy_del', 'exp_del', 'adj', 'ing', 'prod_save', 'recipe', 'user_add', 'user_pass', 'user_toggle'];
+const PAGES       = ['dash', 'sales', 'prod', 'buy', 'exp', 'debt', 'stock', 'calc', 'close', 'products', 'recipes', 'rep', 'settings', 'pw'];
+const BOSS_PAGES  = ['products', 'recipes', 'rep', 'settings'];
+const BOSS_ACTIONS = ['sale_del', 'prod_del', 'buy_del', 'exp_del', 'adj', 'ing', 'prod_save', 'recipe', 'close', 'close_resend', 'tg_save', 'tg_test'];
 const UNITS_ING   = ['g' => 'gramm (g)', 'ml' => 'millilitr (ml)', 'dona' => 'dona'];
 const CATS_ING    = ['gosht' => 'Go‘sht', 'yog' => 'Yog‘', 'non' => 'Non', 'sabzavot' => 'Sabzavot / piyoz', 'ziravor' => 'Ziravor', 'un' => 'Un', 'boshqa' => 'Boshqa'];
 const CATS_EXP    = ['Gaz', 'Ko‘mir', 'Ijara', 'Oylik', 'Transport', 'Kommunal', 'Ta‘mirlash', 'Boshqa'];
@@ -35,10 +35,11 @@ const NAV = [
     ['debt', 'Nasiya', false],
     ['stock', 'Qoldiq', false],
     ['calc', 'Hisoblash', false],
+    ['close', 'Kunni yopish', false],
+    ['settings', 'Telegram sozlamalari', true],
     ['products', 'Mahsulot / xomashyo', true],
     ['recipes', 'Retseptlar', true],
     ['rep', 'Hisobot', true],
-    ['users', 'Xodimlar', true],
     ['pw', 'Parolim', false],
 ];
 
@@ -179,6 +180,7 @@ function migrate(PDO $p): void
         ip TEXT PRIMARY KEY,
         fails INTEGER NOT NULL DEFAULT 0,
         until INTEGER NOT NULL DEFAULT 0)");
+    $p->exec("CREATE TABLE IF NOT EXISTS day_closings (date TEXT PRIMARY KEY, payload TEXT NOT NULL, sent INTEGER NOT NULL DEFAULT 0, sent_info TEXT NOT NULL DEFAULT '', created TEXT NOT NULL)");
     $p->exec("CREATE INDEX IF NOT EXISTS i_sales_date ON sales(date)");
     $p->exec("CREATE INDEX IF NOT EXISTS i_sales_pay ON sales(payment)");
     $p->exec("CREATE INDEX IF NOT EXISTS i_pay_date ON payments(date)");
@@ -575,7 +577,12 @@ function handle_post(): void
             case 'buy':
                 $ing = one('SELECT * FROM ingredients WHERE id = ?', array((int)post('ingredient_id')));
                 $date = post('date');
-                $qty = fnum('qty');
+                $qu = post('qty_unit', $ing ? $ing['unit'] : 'g');
+                $mult = 1.0;
+                if ($ing && $ing['unit'] === 'g' && $qu === 'kg') { $mult = 1000.0; }
+                elseif ($ing && $ing['unit'] === 'ml' && $qu === 'l') { $mult = 1000.0; }
+                elseif ($ing && $qu !== $ing['unit']) { flash('Birlik mos emas: ' . $ing['name'] . ' ' . $ing['unit'] . ' da o‘lchanadi.', 'err'); break; }
+                $qty = fnum('qty') * $mult;
                 $total = fint('total');
                 if (!$ing) { flash('Xomashyo tanlanmagan.', 'err'); break; }
                 if (!valid_date($date) || $qty <= 0 || $total <= 0) { flash('Miqdor va summa 0 dan katta bo‘lsin.', 'err'); break; }
@@ -678,28 +685,52 @@ function handle_post(): void
                 $extra['rp'] = $pid;
                 break;
 
-            case 'user_add':
-                $name = post('name');
-                $role = post('role') === 'boss' ? 'boss' : 'xodim';
-                $pass = isset($_POST['pass']) ? (string)$_POST['pass'] : '';
-                if ($name === '' || mb_strlen($pass) < MIN_PASS) { flash('Ism bo‘sh bo‘lmasin, parol kamida ' . MIN_PASS . ' belgi bo‘lsin.', 'err'); break; }
-                if (one('SELECT id FROM users WHERE name = ? COLLATE NOCASE', array($name))) { flash('Bu ism band.', 'err'); break; }
-                ins('users', array('name' => $name, 'pass' => password_hash($pass, PASSWORD_DEFAULT), 'role' => $role, 'active' => 1, 'created' => now()));
-                flash($name . ' qo‘shildi. Unga parolni xavfsiz tarzda yetkazing.');
+            /* ---- Kunni yopish va Telegram ---- */
+            case 'close':
+                $date = post('date');
+                if (!valid_date($date)) { flash('Sana noto‘g‘ri.', 'err'); break; }
+                $clean = array();
+                if (isset($_POST['counted']) && is_array($_POST['counted'])) {
+                    foreach ($_POST['counted'] as $k => $v) {
+                        $v = str_replace(array(' ', ','), array('', '.'), trim((string)$v));
+                        if ($v !== '' && is_numeric($v)) { $clean[(int)$k] = (float)$v; }
+                    }
+                }
+                $cashRaw = str_replace(array(' ', ','), array('', '.'), trim(post('cash')));
+                $cash = ($cashRaw !== '' && is_numeric($cashRaw)) ? (float)$cashRaw : null;
+                $rep = build_report($date, $clean, $cash);
+                list($ok, $info) = send_report($rep);
+                save_closing($date, $rep, $ok, $info);
+                flash($ok ? 'Kun yopildi, hisobot Telegram‘ga yuborildi.' : 'Kun yopildi. Telegram‘ga yuborilmadi: ' . $info . ' (PNG ni qo‘lda yuklab olishingiz mumkin).', $ok ? 'ok' : 'warn');
+                $extra['d'] = $date;
                 break;
 
-            case 'user_pass':
-                $pass = isset($_POST['pass']) ? (string)$_POST['pass'] : '';
-                if (mb_strlen($pass) < MIN_PASS) { flash('Parol kamida ' . MIN_PASS . ' belgi bo‘lsin.', 'err'); break; }
-                q('UPDATE users SET pass = ? WHERE id = ?', array(password_hash($pass, PASSWORD_DEFAULT), (int)post('uid')));
-                flash('Parol yangilandi.');
+            case 'close_resend':
+                $date = post('date');
+                $row = one('SELECT payload FROM day_closings WHERE date = ?', array($date));
+                if (!$row) { flash('Bu kun hali yopilmagan.', 'err'); break; }
+                $rep = json_decode((string)$row['payload'], true);
+                list($ok, $info) = send_report(is_array($rep) ? $rep : array());
+                save_closing($date, is_array($rep) ? $rep : array(), $ok, $info);
+                flash($ok ? 'Hisobot qayta yuborildi.' : $info, $ok ? 'ok' : 'err');
+                $extra['d'] = $date;
                 break;
 
-            case 'user_toggle':
-                $target = (int)post('uid');
-                if ($target === uid()) { flash('O‘zingizni bloklay olmaysiz.', 'err'); break; }
-                q('UPDATE users SET active = 1 - active WHERE id = ?', array($target));
-                flash('Foydalanuvchi holati o‘zgartirildi.');
+            case 'tg_save':
+                $s = settings();
+                $tok = post('token');
+                if ($tok !== '') { $s['bot_token'] = $tok; }
+                $chat = preg_replace('/\s+/', '', post('chat_id'));
+                if ($chat !== '' && !preg_match('/^-?\d+$/', $chat)) { flash('Chat ID faqat raqam bo‘lishi kerak.', 'err'); break; }
+                $s['chat_id'] = $chat;
+                save_settings($s);
+                flash('Telegram sozlamalari saqlandi.');
+                break;
+
+            case 'tg_test':
+                $s = settings();
+                list($ok, $info) = tg_call('sendMessage', array('chat_id' => (string)(isset($s['chat_id']) ? $s['chat_id'] : ''), 'text' => 'Test: Shashlik & Somsa hisobi ulandi.'));
+                flash($ok ? 'Test xabar yuborildi.' : $info, $ok ? 'ok' : 'err');
                 break;
 
             /* ---- Hamma uchun ---- */
@@ -809,6 +840,7 @@ function page_dash(string $d): string
         . '<a href="?p=prod&d=' . e($d) . '"><i>🍢</i><span>Ishlab chiqarish</span></a>'
         . '<a href="?p=buy&d=' . e($d) . '"><i>📦</i><span>Xarid</span></a>'
         . '<a href="?p=exp&d=' . e($d) . '"><i>💸</i><span>Xarajat</span></a>'
+        . '<a href="?p=close&d=' . e($d) . '"><i>🌙</i><span>Kunni yopish</span></a>'
         . '</div></section>';
     $k .= '<div class="kpis">';
     $k .= '<div class="kpi"><small>Kirim (to‘lovlar)</small><b>' . money($cashIn) . '</b></div>';
@@ -935,7 +967,7 @@ function page_buy(string $d): string
         <label class="f"><span>Sana</span><input type="date" name="date" value="' . e($d) . '" required></label>
         <label class="f"><span>Xomashyo / ziravor</span><select name="ingredient_id" required>' . ($opts ?: '<option value="">Avval xomashyo qo‘shing</option>') . '</select></label>
         <div class="g2">
-          <label class="f"><span>Miqdor (g / ml / dona)</span><input name="qty" inputmode="decimal" required placeholder="masalan 5000"></label>
+          <label class="f"><span>Miqdor</span><div class="qrow"><input name="qty" inputmode="decimal" required placeholder="masalan 25"><select name="qty_unit"><option value="kg">kg</option><option value="g">g</option><option value="l">l</option><option value="ml">ml</option><option value="dona">dona</option></select></div></label>
           <label class="f"><span>Umumiy summa (so‘m)</span><input name="total" inputmode="numeric" required placeholder="masalan 475000"></label>
         </div>
         <label class="f"><span>Yetkazib beruvchi</span><input name="supplier" maxlength="60"></label>
@@ -1336,29 +1368,361 @@ function page_calc(): string
         . $write;
 }
 
-function page_users(): string
+/* ================= Sozlamalar (Telegram) ================= */
+function settings(): array
 {
-    $me = uid();
-    $rows = array();
-    foreach (all('SELECT * FROM users ORDER BY role, name') as $u) {
-        $toggle = $u['id'] == $me ? '' : '<form method="post" class="inl">' . csrf_field()
-            . '<input type="hidden" name="p" value="users"><input type="hidden" name="a" value="user_toggle"><input type="hidden" name="uid" value="' . (int)$u['id'] . '">
-            <button class="lnk" type="submit">' . ($u['active'] ? 'Bloklash' : 'Faollashtirish') . '</button></form>';
-        $pass = '<form method="post" class="inl-pass">' . csrf_field()
-            . '<input type="hidden" name="p" value="users"><input type="hidden" name="a" value="user_pass"><input type="hidden" name="uid" value="' . (int)$u['id'] . '">
-            <input type="password" name="pass" placeholder="yangi parol" minlength="' . MIN_PASS . '" required><button class="btn sm sec" type="submit">Almashtirish</button></form>';
-        $rows[] = array(e($u['name']), $u['role'] === 'boss' ? 'Boshliq' : 'Xodim', $u['active'] ? '<span class="pos">Faol</span>' : '<span class="neg">Bloklangan</span>',
-            $toggle . $pass);
+    $f = dirname(DB_FILE) . '/settings.json';
+    if (!is_file($f)) {
+        return array();
     }
+    $d = json_decode((string)file_get_contents($f), true);
+    return is_array($d) ? $d : array();
+}
+function save_settings(array $s): void
+{
+    $dir = dirname(DB_FILE);
+    if (!is_dir($dir)) {
+        mkdir($dir, 0700, true);
+    }
+    $f = $dir . '/settings.json';
+    file_put_contents($f, json_encode($s, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT), LOCK_EX);
+    @chmod($f, 0600);
+}
+function tg_call(string $method, array $fields): array
+{
+    $s = settings();
+    $token = isset($s['bot_token']) ? (string)$s['bot_token'] : '';
+    if ($token === '') {
+        return array(false, 'Bot tokeni kiritilmagan (Telegram sozlamalari).');
+    }
+    if (!function_exists('curl_init')) {
+        return array(false, 'Serverda cURL o‘rnatilmagan.');
+    }
+    $ch = curl_init('https://api.telegram.org/bot' . $token . '/' . $method);
+    curl_setopt_array($ch, array(
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => $fields,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT => 25,
+        CURLOPT_CONNECTTIMEOUT => 10,
+    ));
+    $body = curl_exec($ch);
+    $err = curl_error($ch);
+    curl_close($ch);
+    if ($body === false) {
+        return array(false, 'Telegramga ulanib bo‘lmadi: ' . $err);
+    }
+    $j = json_decode((string)$body, true);
+    if (!is_array($j) || empty($j['ok'])) {
+        return array(false, 'Telegram xatosi: ' . (is_array($j) && isset($j['description']) ? $j['description'] : 'noma‘lum'));
+    }
+    return array(true, 'ok');
+}
+function tg_send_png(string $png, string $caption): array
+{
+    $s = settings();
+    if (empty($s['chat_id'])) {
+        return array(false, 'Chat ID kiritilmagan (Telegram sozlamalari).');
+    }
+    $tmp = tempnam(sys_get_temp_dir(), 'hisob');
+    file_put_contents($tmp, $png);
+    $r = tg_call('sendPhoto', array(
+        'chat_id' => (string)$s['chat_id'],
+        'caption' => $caption,
+        'photo' => new CURLFile($tmp, 'image/png', 'kun-yopish.png'),
+    ));
+    @unlink($tmp);
+    return $r;
+}
+
+/* ================= Hisobot ma'lumotlari ================= */
+function build_report(string $d, array $counted = array(), ?float $cashCounted = null): array
+{
+    $prods = array();
+    foreach (all('SELECT * FROM products ORDER BY name') as $p) {
+        $pid = (int)$p['id'];
+        $start = (float)val('SELECT COALESCE(SUM(qty),0) FROM productions WHERE product_id = ? AND date < ?', array($pid, $d))
+            - (float)val('SELECT COALESCE(SUM(qty),0) FROM sales WHERE product_id = ? AND date < ?', array($pid, $d));
+        $made = (float)val('SELECT COALESCE(SUM(qty),0) FROM productions WHERE product_id = ? AND date = ?', array($pid, $d));
+        $sold = one('SELECT COALESCE(SUM(qty),0) q, COALESCE(SUM(total),0) t, COALESCE(SUM(cost),0) c FROM sales WHERE product_id = ? AND date = ?', array($pid, $d));
+        $soldQty = (float)$sold['q'];
+        $has = array_key_exists($pid, $counted);
+        if (abs($start) < 1e-9 && abs($made) < 1e-9 && abs($soldQty) < 1e-9 && !$has) {
+            continue;
+        }
+        $expected = $start + $made - $soldQty;
+        $cnt = $has ? (float)$counted[$pid] : null;
+        $prods[] = array(
+            'id' => $pid, 'name' => $p['name'], 'unit' => $p['unit'],
+            'start' => $start, 'made' => $made, 'sold' => $soldQty,
+            'sold_total' => (float)$sold['t'], 'sold_cost' => (float)$sold['c'],
+            'expected' => $expected, 'counted' => $cnt,
+            'diff' => $cnt === null ? null : $expected - $cnt,
+        );
+    }
+
+    $meatIn = (float)val("SELECT COALESCE(SUM(p.qty),0) FROM purchases p JOIN ingredients i ON i.id = p.ingredient_id
+                          WHERE p.date = ? AND i.category = 'gosht' AND i.unit = 'g'", array($d)) / 1000;
+    $meatUsed = (float)val("SELECT COALESCE(SUM(pi.qty),0) FROM production_items pi
+                            JOIN productions pr ON pr.id = pi.production_id JOIN ingredients i ON i.id = pi.ingredient_id
+                            WHERE pr.date = ? AND i.category = 'gosht' AND i.unit = 'g'", array($d)) / 1000;
+    $s = one('SELECT COUNT(*) n, COALESCE(SUM(total),0) t, COALESCE(SUM(cost),0) c FROM sales WHERE date = ?', array($d));
+    $byPay = array('naqd' => 0.0, 'karta' => 0.0, 'nasiya' => 0.0);
+    foreach (all('SELECT payment, COALESCE(SUM(total),0) t FROM sales WHERE date = ? GROUP BY payment', array($d)) as $r) {
+        $byPay[$r['payment']] = (float)$r['t'];
+    }
+    $debtPaid = (float)val("SELECT COALESCE(SUM(p.amount),0) FROM payments p JOIN sales s ON s.id = p.sale_id
+                            WHERE s.payment = 'nasiya' AND p.date = ?", array($d));
+    $exp = (float)val('SELECT COALESCE(SUM(amount),0) FROM expenses WHERE date = ?', array($d));
+    $buy = (float)val('SELECT COALESCE(SUM(total),0) FROM purchases WHERE date = ?', array($d));
+    $cashExpected = $byPay['naqd'] + $debtPaid - $exp - $buy;
+
+    return array(
+        'date' => $d,
+        'products' => $prods,
+        'sales_count' => (int)$s['n'],
+        'sales_total' => (float)$s['t'],
+        'sales_cost' => (float)$s['c'],
+        'naqd' => $byPay['naqd'],
+        'karta' => $byPay['karta'],
+        'nasiya' => $byPay['nasiya'],
+        'debt_paid' => $debtPaid,
+        'debt_open' => debt_total(),
+        'expenses' => $exp,
+        'purchases' => $buy,
+        'profit' => (float)$s['t'] - (float)$s['c'] - $exp,
+        'meat_in' => $meatIn,
+        'meat_used' => $meatUsed,
+        'cash_expected' => $cashExpected,
+        'cash_counted' => $cashCounted,
+        'cash_diff' => $cashCounted === null ? null : $cashCounted - $cashExpected,
+        'created' => now(),
+    );
+}
+
+function save_closing(string $date, array $rep, bool $sent, string $info): void
+{
+    q('INSERT INTO day_closings (date, payload, sent, sent_info, created) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(date) DO UPDATE SET payload = excluded.payload, sent = excluded.sent,
+       sent_info = excluded.sent_info, created = excluded.created',
+        array($date, json_encode($rep, JSON_UNESCAPED_UNICODE), $sent ? 1 : 0, $info, now()));
+}
+
+/* ================= PNG hisobot (GD) ================= */
+function font_file(): ?string
+{
+    foreach (array(dirname(DB_FILE) . '/font.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf') as $f) {
+        if (is_file($f)) {
+            return $f;
+        }
+    }
+    return null;
+}
+function ptxt(string $s): string
+{
+    return str_replace(array('‘', 'ʼ', 'ʻ', '’'), "'", $s);
+}
+function render_png(array $r): ?string
+{
+    $font = font_file();
+    if ($font === null || !function_exists('imagecreatetruecolor')) {
+        return null;
+    }
+    $W = 900;
+    $H = 1500 + 52 * count($r['products']);
+    $im = imagecreatetruecolor($W, $H);
+    $col = function (string $hex) use ($im): int {
+        return imagecolorallocate($im, hexdec(substr($hex, 0, 2)), hexdec(substr($hex, 2, 2)), hexdec(substr($hex, 4, 2)));
+    };
+    $bg = $col('EEF1F5');
+    $white = $col('FFFFFF');
+    $ink = $col('0E1621');
+    $sub = $col('7D8895');
+    $pos = $col('1FA855');
+    $neg = $col('E5484D');
+    $ln = $col('E9EDF2');
+    imagefilledrectangle($im, 0, 0, $W, $H, $bg);
+
+    for ($y = 0; $y < 150; $y++) {
+        $t = $y / 150;
+        $c = imagecolorallocate($im, (int)(0x3D + (0x1F - 0x3D) * $t), (int)(0xBB + (0x8F - 0xBB) * $t), (int)(0xF5 + (0xDB - 0xF5) * $t));
+        imageline($im, 0, $y, $W, $y, $c);
+    }
+    $text = function (int $size, int $x, int $y, int $color, $s, string $align = 'left') use ($im, $font): void {
+        $s = ptxt((string)$s);
+        if ($align !== 'left') {
+            $bb = imagettfbbox($size, 0, $font, $s);
+            $w = $bb[2] - $bb[0];
+            $x = $align === 'right' ? $x - $w : $x - (int)($w / 2);
+        }
+        imagettftext($im, $size, 0, $x, $y, $color, $font, $s);
+    };
+    $box = function (int $x1, int $y1, int $x2, int $y2) use ($im, $white): void {
+        imagefilledrectangle($im, $x1, $y1, $x2, $y2, $white);
+    };
+    $signed = function (float $v): string {
+        return ($v > 0.0001 ? '+' : '') . num($v);
+    };
+
+    $text(34, 40, 64, $white, 'Kun yopish · ' . $r['date']);
+    $text(20, 40, 104, $white, APP_NAME . ' — kunlik hisobot');
+
+    // Asosiy karta
+    $box(30, 170, $W - 30, 400);
+    $text(20, 60, 210, $sub, 'Bugungi savdo (' . $r['sales_count'] . ' ta)');
+    $text(42, 60, 264, $ink, money($r['sales_total']));
+    $text(20, 60, 308, $sub, 'Naqd ' . money($r['naqd']) . ' · Karta ' . money($r['karta']) . ' · Nasiya ' . money($r['nasiya']));
+    $text(20, 60, 352, $sub, 'Sof foyda');
+    $text(30, 60, 388, $r['profit'] >= 0 ? $pos : $neg, money($r['profit']));
+
+    // Raqamlar to'ri
+    $items = array(
+        array('Tannarx (sotilgan)', money($r['sales_cost']), $ink),
+        array('Boshqa xarajat', money($r['expenses']), $ink),
+        array('Xomashyo xaridi', money($r['purchases']), $ink),
+        array('Yangi nasiya', money($r['nasiya']), $ink),
+        array('Nasiyadan to‘langan', money($r['debt_paid']), $pos),
+        array('Ochiq qarz (jami)', money($r['debt_open']), $r['debt_open'] > 0 ? $neg : $ink),
+    );
+    foreach ($items as $i => $it) {
+        $x = 30 + ($i % 2) * 435;
+        $y = 420 + (int)floor($i / 2) * 116;
+        $box($x, $y, $x + 405, $y + 96);
+        $text(18, $x + 24, $y + 36, $sub, $it[0]);
+        $text(28, $x + 24, $y + 78, $it[2], $it[1]);
+    }
+
+    // Go'sht va kassa
+    $y0 = 770;
+    $box(30, $y0, 435, $y0 + 160);
+    $text(18, 54, $y0 + 38, $sub, 'Go‘sht');
+    $text(22, 54, $y0 + 80, $ink, 'Xarid: ' . num($r['meat_in']) . ' kg');
+    $text(22, 54, $y0 + 120, $ink, 'Ishlatildi: ' . num($r['meat_used']) . ' kg');
+    $box(465, $y0, $W - 30, $y0 + 160);
+    $text(18, 489, $y0 + 38, $sub, 'Kassa (naqd)');
+    if ($r['cash_counted'] === null) {
+        $text(20, 489, $y0 + 80, $ink, 'Kutilgan: ' . money($r['cash_expected']));
+        $text(20, 489, $y0 + 120, $sub, 'Sanalmagan');
+    } else {
+        $dd = (float)$r['cash_diff'];
+        $text(20, 489, $y0 + 74, $ink, 'Sanalgan: ' . money($r['cash_counted']));
+        $text(20, 489, $y0 + 100, $sub, 'Kutilgan: ' . money($r['cash_expected']));
+        $text(22, 489, $y0 + 132, abs($dd) < 1 ? $pos : $neg, 'Farq: ' . ($dd > 0 ? '+' : '') . money($dd));
+    }
+
+    // Mahsulotlar jadvali
+    $ty = 950;
+    $tEnd = $ty + 70 + 46 * max(1, count($r['products']));
+    $box(30, $ty, $W - 30, $tEnd);
+    $text(16, 50, $ty + 40, $sub, 'Mahsulot');
+    $text(16, 420, $ty + 40, $sub, 'Ishlab', 'right');
+    $text(16, 520, $ty + 40, $sub, 'Sotildi', 'right');
+    $text(16, 625, $ty + 40, $sub, 'Kutilgan', 'right');
+    $text(16, 735, $ty + 40, $sub, 'Sanalgan', 'right');
+    $text(16, 862, $ty + 40, $sub, 'Farq', 'right');
+    imageline($im, 40, $ty + 52, $W - 40, $ty + 52, $ln);
+    $ry = $ty + 84;
+    if (!$r['products']) {
+        $text(20, 50, $ry, $sub, 'Bugun harakat bo‘lmadi');
+    }
+    foreach ($r['products'] as $p) {
+        $name = mb_strlen($p['name']) > 24 ? mb_substr($p['name'], 0, 23) . '…' : $p['name'];
+        $text(20, 50, $ry, $ink, $name);
+        $text(20, 420, $ry, $ink, num($p['made']), 'right');
+        $text(20, 520, $ry, $ink, num($p['sold']), 'right');
+        $text(20, 625, $ry, $ink, num($p['expected']), 'right');
+        $text(20, 735, $ry, $ink, $p['counted'] === null ? '—' : num($p['counted']), 'right');
+        if ($p['diff'] === null) {
+            $text(20, 862, $ry, $sub, '—', 'right');
+        } else {
+            $text(20, 862, $ry, abs($p['diff']) < 0.0001 ? $pos : $neg, $signed($p['diff']), 'right');
+        }
+        $ry += 46;
+    }
+    $text(16, 40, $tEnd + 40, $sub, 'Hisob: ' . date('d.m.Y H:i') . ' · Farq = kutilgan − sanalgan (+ bo‘lsa yo‘qotish)');
+
+    $endY = $tEnd + 70;
+    $cropped = imagecrop($im, array('x' => 0, 'y' => 0, 'width' => $W, 'height' => $endY));
+    ob_start();
+    imagepng($cropped ?: $im);
+    $bin = ob_get_clean();
+    imagedestroy($im);
+    if ($cropped) {
+        imagedestroy($cropped);
+    }
+    return $bin;
+}
+
+function send_report(array $rep): array
+{
+    $png = render_png($rep);
+    if ($png === null) {
+        return array(false, 'Rasm chizib bo‘lmadi: shrift topilmadi (data/font.ttf ni yuklang).');
+    }
+    $cap = 'Kun yopish ' . $rep['date'] . "\nSavdo: " . money($rep['sales_total']) . "\nSof foyda: " . money($rep['profit']);
+    return tg_send_png($png, $cap);
+}
+
+/* ================= Sahifalar: Kunni yopish va Sozlamalar ================= */
+function page_close(string $d): string
+{
+    $rep = build_report($d);
+    $rows = '';
+    foreach ($rep['products'] as $p) {
+        $rows .= '<tr><td>' . e($p['name']) . '<div class="kv">boshida ' . num($p['start']) . ' · ishlab ' . num($p['made'])
+            . ' · sotildi ' . num($p['sold']) . '</div></td>'
+            . '<td class="n">' . num($p['expected']) . ' ' . e($p['unit']) . '</td>'
+            . '<td class="n"><input name="counted[' . (int)$p['id'] . ']" inputmode="decimal" placeholder="' . e(num($p['expected'])) . '" style="width:110px;height:42px"></td></tr>';
+    }
+    $already = one('SELECT sent, created FROM day_closings WHERE date = ?', array($d));
+    $note = $already ? '<div class="msg info">Bu kun ' . e(substr($already['created'], 0, 16)) . ' da yopilgan. Qayta yopsangiz yangi hisobot yuboriladi.</div>' : '';
+
+    $sum = '<div class="kpis">
+        <div class="kpi hero-k"><small>Savdo (' . $rep['sales_count'] . ' ta)</small><b>' . money($rep['sales_total']) . '</b></div>
+        <div class="kpi"><small>Sof foyda</small><b class="' . ($rep['profit'] >= 0 ? 'pos' : 'neg') . '">' . money($rep['profit']) . '</b></div>
+        <div class="kpi"><small>Kutilgan naqd</small><b>' . money($rep['cash_expected']) . '</b></div>
+        <div class="kpi"><small>Go‘sht (xarid / ishlatildi)</small><b>' . num($rep['meat_in']) . ' / ' . num($rep['meat_used']) . ' kg</b></div>
+      </div>';
+
     $form = '<form method="post" class="f-grid">' . csrf_field()
-        . '<input type="hidden" name="p" value="users"><input type="hidden" name="a" value="user_add">
-        <div class="g2">
-          <label class="f"><span>Ism (kirish uchun)</span><input name="name" required maxlength="40"></label>
-          <label class="f"><span>Roli</span><select name="role"><option value="xodim">Xodim</option><option value="boss">Boshliq</option></select></label>
-        </div>
-        <label class="f"><span>Parol (kamida ' . MIN_PASS . ' belgi)</span><input type="password" name="pass" required minlength="' . MIN_PASS . '"></label>
-        <button class="btn" type="submit">Xodim qo‘shish</button></form>';
-    return card('Yangi xodim', $form) . card('Foydalanuvchilar', table(array('Ism', 'Roli', 'Holati', 'Amallar'), $rows));
+        . '<input type="hidden" name="p" value="close"><input type="hidden" name="a" value="close"><input type="hidden" name="date" value="' . e($d) . '">
+        <p class="hint">Har bir mahsulotdan omborda sanalgan qolgan sonni kiriting. Bo‘sh qoldirsangiz, kutilgan son hisobga olinadi.</p>
+        <div class="tw"><table class="rtbl"><thead><tr><th>Mahsulot</th><th class="n">Kutilgan</th><th class="n">Sanalgan</th></tr></thead><tbody>'
+        . ($rows ?: '<tr><td colspan="3" class="muted">Bu kunda mahsulot harakati yo‘q</td></tr>')
+        . '</tbody></table></div>
+        <label class="f"><span>Kassada sanalgan naqd pul (so‘m)</span><input name="cash" inputmode="numeric" placeholder="bo‘sh = tekshirilmaydi"></label>
+        <button class="btn" type="submit">Kunni yopish va Telegram‘ga yuborish</button></form>';
+
+    $recent = all('SELECT date, payload, sent, sent_info FROM day_closings ORDER BY date DESC LIMIT 15');
+    $rr = array();
+    foreach ($recent as $r) {
+        $pl = json_decode((string)$r['payload'], true);
+        $pl = is_array($pl) ? $pl : array();
+        $status = $r['sent'] ? '<span class="pos">Yuborildi</span>' : '<span class="neg">' . e($r['sent_info']) . '</span>';
+        $rr[] = array(e($r['date']), money(isset($pl['sales_total']) ? $pl['sales_total'] : 0),
+            money(isset($pl['profit']) ? $pl['profit'] : 0), $status
+            . '<div><a class="lnk" href="?p=close_img&d=' . e($r['date']) . '" target="_blank">PNG</a> '
+            . '<form method="post" class="inl">' . csrf_field() . '<input type="hidden" name="p" value="close"><input type="hidden" name="a" value="close_resend"><input type="hidden" name="date" value="' . e($r['date']) . '"><button class="lnk" type="submit">Qayta yuborish</button></form></div>');
+    }
+    return datebar('close', $d) . $note . $sum
+        . card('Kunni yopish — ' . e($d), $form)
+        . card('Oxirgi yopilgan kunlar', table(array('Sana', 'Savdo', 'Foyda', 'Telegram'), $rr, array(1, 2)));
+}
+
+function page_settings(): string
+{
+    $s = settings();
+    $hasTok = !empty($s['bot_token']);
+    $form = '<form method="post" class="f-grid">' . csrf_field()
+        . '<input type="hidden" name="p" value="settings"><input type="hidden" name="a" value="tg_save">
+        <label class="f"><span>Bot tokeni (@BotFather dan)</span><input type="password" name="token" autocomplete="off" placeholder="' . ($hasTok ? 'saqlangan — o‘zgartirish uchun yangisini kiriting' : '123456:ABC...') . '"></label>
+        <label class="f"><span>Chat ID (sizning Telegram ID raqamingiz)</span><input name="chat_id" inputmode="numeric" value="' . e(isset($s['chat_id']) ? $s['chat_id'] : '') . '"></label>
+        <button class="btn" type="submit">Saqlash</button></form>';
+    $status = '<p class="hint">Token: ' . ($hasTok ? 'saqlangan' : 'yo‘q') . ' · Rasm shrifti: '
+        . (font_file() ? 'topildi' : 'topilmadi — DejaVuSans.ttf ni data/font.ttf nomi bilan yuklang') . '</p>';
+    $test = '<form method="post">' . csrf_field() . '<input type="hidden" name="p" value="settings"><input type="hidden" name="a" value="tg_test">
+        <button class="btn sec" type="submit">Test xabar yuborish</button></form>';
+    return card('Telegram ulanishi', $form . $status) . card('Tekshirish', $test);
 }
 
 function page_pw(): string
@@ -1400,7 +1764,7 @@ a{color:var(--ac)}
 .hl{font-size:14px;opacity:.92;font-weight:500}
 .hv{font-size:34px;font-weight:700;letter-spacing:-.6px;margin:6px 0 4px;font-variant-numeric:tabular-nums;word-break:break-word}
 .hs{font-size:13px;opacity:.92;line-height:1.5}
-.qact{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:18px}
+.qact{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:18px}
 .qact a{display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;color:#fff;font-size:12px;font-weight:500;text-align:center}
 .qact i{width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-size:22px;font-style:normal}
 
@@ -1458,6 +1822,7 @@ input:focus,select:focus{box-shadow:0 0 0 2px var(--ac)}
 .dbar input[type=date]{height:44px;border-radius:14px;border:0;background:var(--card);color:var(--tx);padding:0 12px;font-size:15px;min-width:0;flex:1 1 150px;box-shadow:var(--sh)}
 .dbar select{height:44px;border-radius:14px;border:0;background:var(--card);color:var(--tx);padding:0 12px;font-size:15px;flex:1 1 200px;min-width:0;box-shadow:var(--sh)}
 .dbar .btn{width:auto}
+.qrow{display:grid;grid-template-columns:1fr 110px;gap:8px}
 
 /* jadvallar */
 .tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px}
@@ -1575,6 +1940,18 @@ if (me() === null) {
     exit;
 }
 
+if (isset($_GET['p']) && $_GET['p'] === 'close_img') {
+    if (!is_boss()) { http_response_code(403); exit('Ruxsat yo‘q'); }
+    $d0 = cur_date();
+    $row = one('SELECT payload FROM day_closings WHERE date = ?', array($d0));
+    $rep = $row ? json_decode((string)$row['payload'], true) : build_report($d0);
+    $png = render_png(is_array($rep) ? $rep : build_report($d0));
+    if ($png === null) { http_response_code(500); exit('Shrift topilmadi: data/font.ttf'); }
+    header('Content-Type: image/png');
+    header('Content-Disposition: inline; filename="kun-yopish-' . $d0 . '.png"');
+    echo $png;
+    exit;
+}
 $page = isset($_GET['p']) ? (string)$_GET['p'] : 'dash';
 if (!in_array($page, PAGES, true)) {
     $page = 'dash';
@@ -1598,7 +1975,8 @@ switch ($page) {
     case 'recipes': $out = page_recipes(); break;
     case 'calc': $out = page_calc(); break;
     case 'rep': $out = page_rep($from, $to); break;
-    case 'users': $out = page_users(); break;
+    case 'close': $out = page_close($d); break;
+    case 'settings': $out = page_settings(); break;
     case 'pw': $out = page_pw(); break;
     default: $out = page_dash($d);
 }
