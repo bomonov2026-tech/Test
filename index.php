@@ -1596,6 +1596,8 @@ function build_report(string $d, array $counted = array(), ?float $cashCounted =
         'debt_paid' => $debtPaid,
         'debt_open' => debt_total(),
         'expenses' => $exp,
+        'exp_items' => array_map(function ($x) { return array('name' => (string)$x['category'], 'total' => (float)$x['t']); },
+            all('SELECT category, COALESCE(SUM(amount),0) t FROM expenses WHERE date = ? GROUP BY category ORDER BY t DESC', array($d))),
         'purchases' => $buy,
         'profit' => (float)$s['t'] - (float)$s['c'] - $exp,
         'meat_in' => $meatIn,
@@ -1746,9 +1748,28 @@ function render_png(array $r): ?string
         }
         $ry += 46;
     }
-    $text(16, 40, $tEnd + 40, $sub, 'Hisob: ' . date('d.m.Y H:i') . ' · Farq = kutilgan − sanalgan (+ bo‘lsa yo‘qotish)');
+    // Xarajatlar nimaga
+    $ex = isset($r['exp_items']) && is_array($r['exp_items']) ? $r['exp_items'] : array();
+    $ey = $tEnd + 30;
+    $exShow = array_slice($ex, 0, 8);
+    $eEnd = $ey + 70 + 38 * max(1, count($exShow));
+    $box(30, $ey, $W - 30, $eEnd);
+    $text(16, 50, $ey + 40, $sub, 'Xarajat (nimaga)');
+    $text(16, 862, $ey + 40, $sub, 'Summa', 'right');
+    imageline($im, 40, $ey + 52, $W - 40, $ey + 52, $ln);
+    $xy = $ey + 84;
+    if (!$exShow) {
+        $text(20, 50, $xy, $sub, isset($r['exp_items']) ? 'Bugun xarajat bo‘lmadi' : 'Ma‘lumot yo‘q (kun qayta yopilsa chiqadi)');
+    }
+    foreach ($exShow as $x) {
+        $nm = mb_strlen($x['name']) > 30 ? mb_substr($x['name'], 0, 29) . '…' : $x['name'];
+        $text(20, 50, $xy, $ink, $nm);
+        $text(20, 862, $xy, $ink, money($x['total']), 'right');
+        $xy += 38;
+    }
+    $text(16, 40, $eEnd + 40, $sub, 'Hisob: ' . date('d.m.Y H:i') . ' · Farq = kutilgan − sanalgan (+ bo‘lsa yo‘qotish)');
 
-    $endY = $tEnd + 70;
+    $endY = $eEnd + 70;
     $cropped = imagecrop($im, array('x' => 0, 'y' => 0, 'width' => $W, 'height' => $endY));
     ob_start();
     imagepng($cropped ?: $im);
