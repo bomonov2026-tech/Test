@@ -1909,7 +1909,7 @@ a{color:var(--ac)}
 
 /* kartalar va ro'yxatlar */
 .card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:16px;margin-bottom:12px}
-.sh{margin:0 0 12px;font-size:16px;font-weight:700;letter-spacing:-.2px}
+.sh{margin:0 0 12px;font-family:"Lobster","Brush Script MT",cursive;font-size:22px;font-weight:400;letter-spacing:.3px;color:var(--tx)}
 .msg{padding:12px 14px;border-radius:16px;margin-bottom:12px;font-weight:500;font-size:14px}
 .msg.ok{background:var(--okb);color:var(--pos)}
 .msg.err{background:var(--errb);color:var(--neg)}
