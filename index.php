@@ -933,26 +933,32 @@ function page_dash(string $d): string
         . '<a href="?p=exp&d=' . e($d) . '"><i>💸</i><span>Xarajat</span></a>'
         . '<a href="?p=close&d=' . e($d) . '"><i>🌙</i><span>Kunni yopish</span></a>'
         . '</div></section>';
-    $k .= '<div class="kpis">';
-    $k .= '<div class="kpi"><small>Kirim (to‘lovlar)</small><b>' . money($cashIn) . '</b></div>';
-    $k .= '<div class="kpi"><small>Chiqim (xarid + xarajat)</small><b>' . money($buy + $exp) . '</b></div>';
-    $k .= '<div class="kpi"><small>Sof pul oqimi</small><b class="' . ($net >= 0 ? 'pos' : 'neg') . '">' . money($net) . '</b></div>';
-    $k .= '<div class="kpi"><small>Yangi nasiya</small><b>' . money($newDebt) . '</b></div>';
-    $k .= '<div class="kpi"><small>Qarz undirildi</small><b>' . money($collected) . '</b></div>';
-    $k .= '<div class="kpi"><small>Ishlab chiqarildi</small><b>' . num($pr['q']) . ' dona</b><div class="kv">' . (int)$pr['n'] . ' ta partiya</div></div>';
-    $k .= '<div class="kpi"><small>Umumiy nasiya qarz</small><b class="neg">' . money(debt_total()) . '</b></div>';
+    $kpi = '<details class="kpi-more"><summary>Batafsil ko‘rsatkichlar</summary><div class="kpis">';
+    $kpi .= '<div class="kpi"><small>Kirim (to‘lovlar)</small><b>' . money($cashIn) . '</b></div>';
+    $kpi .= '<div class="kpi"><small>Chiqim (xarid + xarajat)</small><b>' . money($buy + $exp) . '</b></div>';
+    $kpi .= '<div class="kpi"><small>Sof pul oqimi</small><b class="' . ($net >= 0 ? 'pos' : 'neg') . '">' . money($net) . '</b></div>';
+    $kpi .= '<div class="kpi"><small>Yangi nasiya</small><b>' . money($newDebt) . '</b></div>';
+    $kpi .= '<div class="kpi"><small>Qarz undirildi</small><b>' . money($collected) . '</b></div>';
+    $kpi .= '<div class="kpi"><small>Ishlab chiqarildi</small><b>' . num($pr['q']) . ' dona</b><div class="kv">' . (int)$pr['n'] . ' ta partiya</div></div>';
+    $kpi .= '<div class="kpi"><small>Umumiy nasiya qarz</small><b class="neg">' . money(debt_total()) . '</b></div>';
     if ($boss) {
-        $k .= '<div class="kpi"><small>Tannarx</small><b>' . money($s['c']) . '</b></div>';
-        $k .= '<div class="kpi"><small>Sof foyda (xarajat bilan)</small><b class="' . ($profit >= 0 ? 'pos' : 'neg') . '">' . money($profit) . '</b></div>';
+        $kpi .= '<div class="kpi"><small>Tannarx</small><b>' . money($s['c']) . '</b></div>';
+        $kpi .= '<div class="kpi"><small>Sof foyda (xarajat bilan)</small><b class="' . ($profit >= 0 ? 'pos' : 'neg') . '">' . money($profit) . '</b></div>';
     }
-    $k .= '</div>';
+    $kpi .= '</div></details>';
 
     $rows = array();
     foreach ($by as $r) {
         $rows[] = array(e($r['name']), num($r['qty']) . ' ' . e($r['unit']), money($r['total']));
     }
-    $html = datebar('dash', $d) . $k;
+    $closed = one('SELECT created FROM day_closings WHERE date = ?', array($d));
+    $status = $closed
+        ? '<div class="msg ok">Kun yopilgan · ' . e((string)$closed['created']) . '</div>'
+        : '<div class="msg warn">Kun hali yopilmagan. “Kunni yopish” tugmasini bosing.</div>';
+
+    $html = datebar('dash', $d) . $k . $status;
     $html .= card('Bugungi sotuv (mahsulot bo‘yicha)', table(array('Mahsulot', 'Miqdor', 'Summa'), $rows, array(1, 2)));
+    $html .= $kpi;
     return $html;
 }
 
@@ -1915,6 +1921,12 @@ a{color:var(--ac)}
 .msg.err{background:var(--errb);color:var(--neg)}
 .msg.warn{background:var(--warnb);color:var(--tx)}
 .msg.info{background:var(--acs);color:var(--ac)}
+.kpi-more{margin:0 0 12px}
+.kpi-more summary{cursor:pointer;list-style:none;background:var(--card);border-radius:var(--r);padding:14px 16px;font-weight:600;color:var(--ac);box-shadow:var(--sh)}
+.kpi-more summary::-webkit-details-marker{display:none}
+.kpi-more summary:after{content:"▾";float:right;transition:transform .2s}
+.kpi-more[open] summary:after{transform:rotate(180deg)}
+.kpi-more .kpis{margin-top:10px}
 .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}
 .kpi{background:var(--card);border-radius:18px;padding:14px;box-shadow:var(--sh);min-width:0}
 .kpi small{color:var(--sub);font-size:12.5px;font-weight:500}
