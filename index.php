@@ -1997,7 +1997,17 @@ function page_close(string $d): string
             . '<div><a class="lnk" href="?p=close_img&d=' . e($r['date']) . '" target="_blank">PNG</a> '
             . '<form method="post" class="inl">' . csrf_field() . '<input type="hidden" name="p" value="close"><input type="hidden" name="a" value="close_resend"><input type="hidden" name="date" value="' . e($r['date']) . '"><button class="lnk" type="submit">Qayta yuborish</button></form></div>');
     }
-    return datebar('close', $d) . $note . $sum
+    $calc = '<div class="cashcalc">'
+        . '<div><span>Naqd savdo</span><b>' . money($rep['naqd']) . '</b></div>'
+        . '<div><span>+ Nasiyadan to‘langan</span><b>' . money($rep['debt_paid']) . '</b></div>'
+        . '<div><span>− Xarajat</span><b>' . money($rep['expenses']) . '</b></div>'
+        . '<div><span>− Xarid (naqd)</span><b>' . money($rep['purchases']) . '</b></div>'
+        . '<div class="tot"><span>= Kassada bo‘lishi kerak</span><b>' . money($rep['cash_expected']) . '</b></div>'
+        . '<p class="hint">Karta orqali savdo: ' . money($rep['karta']) . ' (kassaga kirmaydi). Nasiya: ' . money($rep['nasiya']) . ' (qarz).</p>'
+        . '</div>';
+    $sumCard = card('Kun hisobi', $calc);
+
+    return datebar('close', $d) . $note . $sum . $sumCard
         . card('Kunni yopish — ' . e($d), $form)
         . card('Oxirgi yopilgan kunlar', table(array('Sana', 'Savdo', 'Foyda', 'Telegram'), $rr, array(1, 2)));
 }
@@ -2124,6 +2134,10 @@ a{color:var(--ac)}
 .step .ch{color:var(--sub);font-size:24px;line-height:1}
 .step.done i{background:var(--okb);color:var(--pos)}
 .step.done small{color:var(--tx);opacity:.8}
+.cashcalc>div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--ln);font-size:15px}
+.cashcalc>div:last-of-type{border-bottom:0}
+.cashcalc .tot{font-weight:700;font-size:17px;padding-top:14px}
+.cashcalc b{font-variant-numeric:tabular-nums;white-space:nowrap}
 .kpi-more{margin:0 0 12px}
 .kpi-more summary{cursor:pointer;list-style:none;background:var(--card);border-radius:var(--r);padding:14px 16px;font-weight:600;color:var(--ac);box-shadow:var(--sh)}
 .kpi-more summary::-webkit-details-marker{display:none}
