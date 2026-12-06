@@ -1627,6 +1627,13 @@ function font_file(): ?string
     }
     return null;
 }
+/* Logotip shrifti (ixtiyoriy): data/brand.ttf (masalan Lobster). Bo‘lmasa oddiy shrift ishlatiladi. */
+function brand_font(): ?string
+{
+    $f = dirname(DB_FILE) . '/brand.ttf';
+    return is_file($f) ? $f : font_file();
+}
+
 function ptxt(string $s): string
 {
     return str_replace(array('‘', 'ʼ', 'ʻ', '’'), "'", $s);
@@ -1643,18 +1650,24 @@ function render_png(array $r): ?string
     $col = function (string $hex) use ($im): int {
         return imagecolorallocate($im, hexdec(substr($hex, 0, 2)), hexdec(substr($hex, 2, 2)), hexdec(substr($hex, 4, 2)));
     };
-    $bg = $col('EEF1F5');
+    $bg = $col('F2F2F7');
     $white = $col('FFFFFF');
-    $ink = $col('0E1621');
-    $sub = $col('7D8895');
+    $ink = $col('0F0F12');
+    $sub = $col('8E8E93');
     $pos = $col('1FA855');
     $neg = $col('E5484D');
-    $ln = $col('E9EDF2');
+    $ln = $col('E5E5EA');
+    $accent = $col('F26A0F');
+    $ribbon = $col('B3121B');
+    $brandFont = brand_font() ?: $font;
     imagefilledrectangle($im, 0, 0, $W, $H, $bg);
 
+    // Olov gradienti: sariq → apelsin → qizil (logotipdagidek)
     for ($y = 0; $y < 150; $y++) {
         $t = $y / 150;
-        $c = imagecolorallocate($im, (int)(0x3D + (0x1F - 0x3D) * $t), (int)(0xBB + (0x8F - 0xBB) * $t), (int)(0xF5 + (0xDB - 0xF5) * $t));
+        if ($t < 0.45) { $u = $t / 0.45; $r0 = 0xFF; $g0 = 0xB0 + (0x6A - 0xB0) * $u; $b0 = 0x20 + (0x00 - 0x20) * $u; }
+        else { $u = ($t - 0.45) / 0.55; $r0 = 0xFF + (0xC8 - 0xFF) * $u; $g0 = 0x6A + (0x1E - 0x6A) * $u; $b0 = 0x00 + (0x1E - 0x00) * $u; }
+        $c = imagecolorallocate($im, (int)$r0, (int)$g0, (int)$b0);
         imageline($im, 0, $y, $W, $y, $c);
     }
     $text = function (int $size, int $x, int $y, int $color, $s, string $align = 'left') use ($im, $font): void {
@@ -1673,8 +1686,13 @@ function render_png(array $r): ?string
         return ($v > 0.0001 ? '+' : '') . num($v);
     };
 
-    $text(34, 40, 64, $white, 'Kun yopish · ' . $r['date']);
-    $text(20, 40, 104, $white, APP_NAME . ' — kunlik hisobot');
+    $bt = function (int $size, int $x, int $y, int $color, $s) use ($im, $brandFont): void {
+        imagettftext($im, $size, 0, $x, $y, $color, $brandFont, ptxt((string)$s));
+    };
+    $bt(50, 40, 74, $white, APP_NAME);
+    $text(20, 40, 102, $white, 'Kun yopish · ' . $r['date']);
+    imagefilledrectangle($im, 0, 118, $W, 150, $ribbon);
+    $text(18, $W / 2, 142, $white, 'FRESH MEAT ONLY · KUNLIK HISOBOT', 'center');
 
     // Asosiy karta
     $box(30, 170, $W - 30, 400);
@@ -1683,6 +1701,7 @@ function render_png(array $r): ?string
     $text(20, 60, 308, $sub, 'Naqd ' . money($r['naqd']) . ' · Karta ' . money($r['karta']) . ' · Nasiya ' . money($r['nasiya']));
     $text(20, 60, 352, $sub, 'Sof foyda');
     $text(30, 60, 388, $r['profit'] >= 0 ? $pos : $neg, money($r['profit']));
+    imagefilledrectangle($im, 30, 170, 36, 400, $accent);
 
     // Raqamlar to'ri
     $items = array(
