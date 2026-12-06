@@ -1,6 +1,6 @@
 <?php
 /*
- * Shashlik & Somsa — ichki hisob-kitob tizimi (bitta fayl: index.php)
+ * Shashlik — ichki hisob-kitob tizimi (bitta fayl: index.php)
  * Talab: PHP 7.4+ (PDO SQLite). Ma'lumotlar data/hisob.sqlite faylida saqlanadi.
  *
  * Birinchi kirishda boshliq (ega) hisobini yarating. Keyin xodimlarni parol bilan qo'shing.
@@ -12,7 +12,7 @@
 
 date_default_timezone_set('Asia/Tashkent');
 
-const APP_NAME   = 'Shashlik & Somsa';
+const APP_NAME   = 'Shashlik';
 const CURRENCY   = "so'm";
 const DB_FILE    = __DIR__ . '/data/hisob.sqlite';
 const MAX_FAILS  = 5;      // shuncha noto'g'ri paroldan keyin vaqtincha bloklanadi
@@ -820,7 +820,7 @@ function handle_post(): void
 
             case 'tg_test':
                 $s = settings();
-                list($ok, $info) = tg_call('sendMessage', array('chat_id' => (string)(isset($s['chat_id']) ? $s['chat_id'] : ''), 'text' => 'Test: Shashlik & Somsa hisobi ulandi.'));
+                list($ok, $info) = tg_call('sendMessage', array('chat_id' => (string)(isset($s['chat_id']) ? $s['chat_id'] : ''), 'text' => 'Test: Shashlik hisobi ulandi.'));
                 flash($ok ? 'Test xabar yuborildi.' : $info, $ok ? 'ok' : 'err');
                 break;
 
