@@ -1650,23 +1650,25 @@ function render_png(array $r): ?string
     $col = function (string $hex) use ($im): int {
         return imagecolorallocate($im, hexdec(substr($hex, 0, 2)), hexdec(substr($hex, 2, 2)), hexdec(substr($hex, 4, 2)));
     };
-    $bg = $col('F2F2F7');
-    $white = $col('FFFFFF');
-    $ink = $col('0F0F12');
-    $sub = $col('8E8E93');
-    $pos = $col('1FA855');
-    $neg = $col('E5484D');
-    $ln = $col('E5E5EA');
-    $accent = $col('F26A0F');
-    $ribbon = $col('B3121B');
+    $bg = $col('0A0A0A');
+    $white = $col('161616');
+    $ink = $col('F5F0E6');
+    $sub = $col('9C9585');
+    $pos = $col('7BD389');
+    $neg = $col('E5736B');
+    $ln = $col('262626');
+    $accent = $col('D4AF37');
+    $ribbon = $col('0A0A0A');
+    $dark = $col('0A0A0A');
+    $gold = $col('D4AF37');
     $brandFont = brand_font() ?: $font;
     imagefilledrectangle($im, 0, 0, $W, $H, $bg);
 
     // Olov gradienti: sariq → apelsin → qizil (logotipdagidek)
     for ($y = 0; $y < 150; $y++) {
         $t = $y / 150;
-        if ($t < 0.45) { $u = $t / 0.45; $r0 = 0xFF; $g0 = 0xB0 + (0x6A - 0xB0) * $u; $b0 = 0x20 + (0x00 - 0x20) * $u; }
-        else { $u = ($t - 0.45) / 0.55; $r0 = 0xFF + (0xC8 - 0xFF) * $u; $g0 = 0x6A + (0x1E - 0x6A) * $u; $b0 = 0x00 + (0x1E - 0x00) * $u; }
+        if ($t < 0.5) { $u = $t / 0.5; $r0 = 0xF5 + (0xD4 - 0xF5) * $u; $g0 = 0xD7 + (0xAF - 0xD7) * $u; $b0 = 0x7A + (0x37 - 0x7A) * $u; }
+        else { $u = ($t - 0.5) / 0.5; $r0 = 0xD4 + (0x9C - 0xD4) * $u; $g0 = 0xAF + (0x7A - 0xAF) * $u; $b0 = 0x37 + (0x22 - 0x37) * $u; }
         $c = imagecolorallocate($im, (int)$r0, (int)$g0, (int)$b0);
         imageline($im, 0, $y, $W, $y, $c);
     }
@@ -1689,10 +1691,10 @@ function render_png(array $r): ?string
     $bt = function (int $size, int $x, int $y, int $color, $s) use ($im, $brandFont): void {
         imagettftext($im, $size, 0, $x, $y, $color, $brandFont, ptxt((string)$s));
     };
-    $bt(50, 40, 74, $white, APP_NAME);
-    $text(20, 40, 102, $white, 'Kun yopish · ' . $r['date']);
+    $bt(50, 40, 74, $dark, APP_NAME);
+    $text(20, 40, 102, $dark, 'Kun yopish · ' . $r['date']);
     imagefilledrectangle($im, 0, 118, $W, 150, $ribbon);
-    $text(18, $W / 2, 142, $white, 'FRESH MEAT ONLY · KUNLIK HISOBOT', 'center');
+    $text(18, $W / 2, 142, $gold, 'FRESH MEAT ONLY · KUNLIK HISOBOT', 'center');
 
     // Asosiy karta
     $box(30, 170, $W - 30, 400);
@@ -2049,13 +2051,11 @@ function page_pw(): string
 function css(): string
 {
     return <<<'CSS'
-:root{--bg:#F2F2F7;--card:#FFFFFF;--tx:#0F0F12;--sub:#8E8E93;--ln:#E5E5EA;--in:#F2F2F7;--ac:#F26A0F;--acs:rgba(242,106,15,.12);--hero:linear-gradient(135deg,#FFB020 0%,#FF6A00 45%,#C81E1E 100%);--pos:#1FA855;--neg:#E5484D;--okb:#E3F6EA;--errb:#FDE7E8;--warnb:#FFF4DB;--bar:rgba(255,255,255,.92);--sh:0 1px 2px rgba(0,0,0,.04);--r:20px;color-scheme:light}
-:root[data-theme="dark"]{--bg:#0B0B0C;--card:#17171A;--tx:#F4F2EE;--sub:#9A9590;--ln:#2A2A2E;--in:#1F1F23;--ac:#FF7A1A;--acs:rgba(255,122,26,.16);--hero:linear-gradient(135deg,#FFB020 0%,#FF6A00 45%,#C81E1E 100%);--pos:#4ADE80;--neg:#FF5A4E;--okb:#12301E;--errb:#3A1A1C;--warnb:#3A2F12;--bar:rgba(23,23,26,.92);--sh:none;color-scheme:dark}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0B0B0C;--card:#17171A;--tx:#F4F2EE;--sub:#9A9590;--ln:#2A2A2E;--in:#1F1F23;--ac:#FF7A1A;--acs:rgba(255,122,26,.16);--hero:linear-gradient(135deg,#FFB020 0%,#FF6A00 45%,#C81E1E 100%);--pos:#4ADE80;--neg:#FF5A4E;--okb:#12301E;--errb:#3A1A1C;--warnb:#3A2F12;--bar:rgba(23,23,26,.92);--sh:none;color-scheme:dark}}
-
+:root{--bg:#0A0A0A;--card:#161616;--tx:#F5F0E6;--sub:#9C9585;--ln:#262626;--in:#1F1F1F;--ac:#D4AF37;--acs:rgba(212,175,55,.14);--hero:linear-gradient(135deg,#F5D77A 0%,#D4AF37 50%,#9C7A22 100%);--onhero:#0A0A0A;--onac:#0A0A0A;--pos:#7BD389;--neg:#E5736B;--okb:#1B2A1E;--errb:#2E1A18;--warnb:#2E2612;--bar:rgba(22,22,22,.92);--sh:none;--r:20px;color-scheme:dark}
+:root[data-theme="light"]{--bg:#F6F3EC;--card:#FFFFFF;--tx:#14110B;--sub:#7D7564;--ln:#E8E2D4;--in:#F3EFE6;--ac:#9C7A22;--acs:rgba(156,122,34,.12);--hero:linear-gradient(135deg,#F5D77A 0%,#D4AF37 50%,#9C7A22 100%);--onhero:#0A0A0A;--onac:#FFFFFF;--pos:#1F7A3D;--neg:#C0392B;--okb:#E4F2E7;--errb:#FBE9E7;--warnb:#FFF4D6;--bar:rgba(255,255,255,.94);--sh:0 1px 2px rgba(0,0,0,.05);color-scheme:light}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;background:var(--bg);color:var(--tx);overflow-x:hidden}
-.brand{font-family:"Lobster","Brush Script MT",cursive;font-weight:400;letter-spacing:.5px;color:var(--tx);text-shadow:0 2px 0 #7a1a00,0 0 18px rgba(255,122,26,.45)}
+.brand{font-family:"Lobster","Brush Script MT",cursive;font-weight:400;letter-spacing:.5px;color:var(--ac);text-shadow:0 2px 0 #5a4512,0 0 18px rgba(212,175,55,.35)}
 body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Roboto,"Segoe UI",Helvetica,Arial,sans-serif;font-size:15px;line-height:1.4;-webkit-font-smoothing:antialiased;min-height:100vh}
 button,input,select{font:inherit}
 .wrap{max-width:760px;margin:0 auto;padding:14px 14px calc(120px + env(safe-area-inset-bottom))}
@@ -2064,20 +2064,20 @@ a{color:var(--ac)}
 /* sarlavha */
 .hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 14px}
 .me{display:flex;align-items:center;gap:12px;min-width:0}
-.av{width:44px;height:44px;border-radius:50%;background:var(--hero);color:#fff;font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.av{width:44px;height:44px;border-radius:50%;background:var(--hero);color:var(--onhero);font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
 .me b{display:block;font-size:16px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .me div span{display:block;font-size:13px;color:var(--sub);margin-top:1px}
 .out{font-size:13px;font-weight:600;color:var(--ac);text-decoration:none;padding:8px 14px;border-radius:999px;background:var(--acs);white-space:nowrap}
 
 /* bosh karta (balans uslubi) */
-.hero{position:relative;background:var(--card);color:var(--tx);border-radius:24px;padding:22px 16px 18px;margin-bottom:12px;text-align:center;box-shadow:var(--sh)}
+.hero{position:relative;background:var(--hero);color:var(--onhero);border-radius:24px;padding:22px 16px 18px;margin-bottom:12px;text-align:center;box-shadow:var(--sh)}
 .hero>*{position:relative}
-.hl{font-size:14px;color:var(--sub);font-weight:500}
+.hl{font-size:14px;color:var(--onhero);opacity:.7;font-weight:500}
 .hv{font-size:40px;font-weight:800;letter-spacing:-.8px;margin:4px 0 4px;font-variant-numeric:tabular-nums;word-break:break-word}
-.hs{font-size:13px;color:var(--sub);line-height:1.5}
+.hs{font-size:13px;color:var(--onhero);opacity:.75;line-height:1.5}
 .qact{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:18px}
-.qact a{display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;color:var(--tx);font-size:12px;font-weight:500;text-align:center}
-.qact i{width:52px;height:52px;border-radius:50%;background:var(--acs);color:var(--ac);display:flex;align-items:center;justify-content:center;font-size:22px;font-style:normal}
+.qact a{display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;color:var(--onhero);font-size:12px;font-weight:500;text-align:center}
+.qact i{width:52px;height:52px;border-radius:50%;background:rgba(0,0,0,.14);color:var(--onhero);display:flex;align-items:center;justify-content:center;font-size:22px;font-style:normal}
 
 /* kartalar va ro'yxatlar */
 .card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:16px;margin-bottom:12px}
@@ -2120,7 +2120,7 @@ input:focus,select:focus{box-shadow:0 0 0 2px var(--ac)}
 .hint{font-size:12.5px;color:var(--sub);margin:0;line-height:1.5}
 
 /* tugmalar */
-.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;padding:12px 16px;border:0;border-radius:14px;background:var(--ac);color:#fff;font-weight:600;font-size:16px;cursor:pointer;text-decoration:none}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;padding:12px 16px;border:0;border-radius:14px;background:var(--ac);color:var(--onac);font-weight:600;font-size:16px;cursor:pointer;text-decoration:none}
 .btn:active{opacity:.88}
 .btn.sec{background:var(--acs);color:var(--ac);width:auto}
 .btn.sm{min-height:40px;width:auto;padding:8px 16px;font-size:14px;border-radius:12px}
@@ -2173,7 +2173,7 @@ th.n,td.n{text-align:right;white-space:nowrap}
 /* kirish sahifasi */
 .auth{max-width:380px;margin:44px auto 0;text-align:center}
 .logo{width:44px;height:44px;border-radius:50%;background:var(--hero);display:flex;align-items:center;justify-content:center;font-size:22px;flex:0 0 auto}
-.logo.big{width:76px;height:76px;font-size:38px;margin:0 auto 14px;box-shadow:0 12px 28px rgba(255,106,0,.4)}
+.logo.big{width:76px;height:76px;font-size:38px;margin:0 auto 14px;box-shadow:0 12px 28px rgba(212,175,55,.3)}
 .auth h1{font-size:24px;margin:0 0 6px;font-weight:700;letter-spacing:-.4px}
 .auth .sub{color:var(--sub);font-size:14px;margin:0 0 18px;line-height:1.5}
 .auth .card{text-align:left;padding:18px}
@@ -2197,7 +2197,7 @@ function layout(string $title, string $content): void
     $p = isset($_GET['p']) ? (string)$_GET['p'] : 'dash';
     echo '<!doctype html><html lang="uz"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#F2F2F7">
+<meta name="theme-color" content="#0A0A0A">
 <meta name="robots" content="noindex,nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Lobster&display=swap" rel="stylesheet">
 <title>' . e($title) . ' — ' . e(APP_NAME) . '</title>
