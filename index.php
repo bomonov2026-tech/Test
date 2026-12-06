@@ -21,7 +21,7 @@ const MIN_PASS   = 6;
 
 const PAGES       = ['dash', 'sales', 'prod', 'buy', 'exp', 'debt', 'stock', 'calc', 'close', 'products', 'recipes', 'rep', 'settings', 'pw'];
 const BOSS_PAGES  = ['products', 'recipes', 'rep', 'settings'];
-const BOSS_ACTIONS = ['sale_del', 'prod_del', 'buy_del', 'exp_del', 'adj', 'ing', 'prod_save', 'recipe', 'close', 'close_resend', 'tg_save', 'tg_test'];
+const BOSS_ACTIONS = ['sale_del', 'prod_del', 'buy_del', 'exp_del', 'adj', 'ing', 'prod_save', 'recipe', 'close', 'close_resend', 'tg_save', 'tg_test', 'seed_menu'];
 const UNITS_ING   = ['g' => 'gramm (g)', 'ml' => 'millilitr (ml)', 'dona' => 'dona'];
 const CATS_ING    = ['gosht' => 'Go‘sht', 'yog' => 'Yog‘', 'non' => 'Non / un', 'sabzavot' => 'Sabzavot', 'meva' => 'Meva', 'ziravor' => 'Ziravor', 'boshqa' => 'Boshqa'];
 const SEED_INGREDIENTS = array(
@@ -32,11 +32,38 @@ const SEED_INGREDIENTS = array(
     array('Piyoz', 'g', 'sabzavot'), array('Pomidor', 'g', 'sabzavot'), array('Bulg‘or qalampir', 'g', 'sabzavot'), array('Chesnok', 'g', 'sabzavot'),
     array('Kivi', 'g', 'meva'), array('Limon', 'g', 'meva'),
     array('Tuz', 'g', 'ziravor'), array('Ziravorlar (aralash)', 'g', 'ziravor'), array('Qora qalampir', 'g', 'ziravor'),
+    array('Zira', 'g', 'ziravor'), array('Koriandr', 'g', 'ziravor'), array('Paprika', 'g', 'ziravor'),
+    array('Qo‘y dumbasi', 'g', 'gosht'), array('Kefir', 'g', 'boshqa'),
+    array('O‘simlik yog‘i', 'ml', 'yog'), array('Limon sharbati', 'ml', 'meva'),
 );
-/* Standart mahsulotlar: nomi, 1 porsiya og'irligi (g), sotuv narxi (so'm). Retsept keyin kiritiladi. */
-const SEED_PRODUCTS = array(
-    array('Qiymali shashlik', 120, 18000), array('Mol go‘shti kuskavoy', 130, 28000), array('Qo‘y kuskavoy', 130, 30000),
-    array('Dumba jigar', 130, 15000), array('Tovuq qanot', 150, 15000), array('Tovuq kuskavoy', 130, 18000),
+/* Standart menyu: [nomi, 1 porsiya (g), sotuv narxi (so'm), retsept (1 kg go'sht uchun, g/ml)].
+   Narxi 0 bo'lganlarni "Mahsulot / xomashyo" bo'limida to'ldiring. */
+const SEED_MENU = array(
+    array('Qiyma mol kabob', 120, 18000, array(
+        array('Mol go‘shti', 1000), array('Dumba yog‘i', 150), array('Piyoz', 150), array('Tuz', 18),
+        array('Zira', 3), array('Qora qalampir', 2), array('Koriandr', 2))),
+    array('Qiyma qo‘y kabob', 120, 0, array(
+        array('Qo‘y go‘shti', 1000), array('Dumba yog‘i', 100), array('Piyoz', 120), array('Tuz', 18),
+        array('Zira', 4), array('Qora qalampir', 2))),
+    array('Mol go‘shti kuskavoy', 130, 28000, array(
+        array('Mol go‘shti', 1000), array('Piyoz', 200), array('O‘simlik yog‘i', 40), array('Tuz', 16),
+        array('Zira', 3), array('Qora qalampir', 2), array('Koriandr', 2))),
+    array('Qo‘y kuskavoy', 130, 30000, array(
+        array('Qo‘y go‘shti', 1000), array('Piyoz', 200), array('Dumba yog‘i', 100), array('Tuz', 16),
+        array('Zira', 4), array('Qora qalampir', 2))),
+    array('Tovuq qanotcha', 150, 15000, array(
+        array('Tovuq qanotcha', 1000), array('O‘simlik yog‘i', 40), array('Tuz', 15), array('Paprika', 5),
+        array('Chesnok', 15), array('Qora qalampir', 2), array('Limon sharbati', 20), array('Kefir', 100))),
+    array('Tovuq kuskavoy', 130, 18000, array(
+        array('Tovuq go‘shti', 1000), array('O‘simlik yog‘i', 40), array('Piyoz', 150), array('Tuz', 15),
+        array('Paprika', 5), array('Zira', 2), array('Qora qalampir', 2), array('Chesnok', 10),
+        array('Limon sharbati', 15))),
+    array('Dumba', 0, 0, array(
+        array('Qo‘y dumbasi', 1000), array('Tuz', 12), array('Zira', 3), array('Qora qalampir', 2),
+        array('Koriandr', 2))),
+    array('Jigar kabob', 130, 15000, array(
+        array('Jigar', 1000), array('Dumba yog‘i', 250), array('Tuz', 15), array('Qora qalampir', 3),
+        array('Zira', 2))),
 );
 const CATS_EXP    = ['Gaz', 'Ko‘mir', 'Ijara', 'Oylik', 'Transport', 'Kommunal', 'Ta‘mirlash', 'Boshqa'];
 const PAY_TYPES   = ['naqd' => 'Naqd', 'karta' => 'Karta', 'nasiya' => 'Nasiya'];
@@ -425,6 +452,31 @@ function meat_total(array $items): float
     return $m ? (float)$m['qty'] : 0.0;
 }
 
+/* Standart xomashyo, mahsulot va retseptlarni qo'shadi. Mavjudlariga tegmaydi. Qo'shilgan mahsulotlar sonini qaytaradi. */
+function seed_menu(): int
+{
+    foreach (SEED_INGREDIENTS as $si) {
+        q('INSERT OR IGNORE INTO ingredients (name, unit, category) VALUES (?, ?, ?)', $si);
+    }
+    $added = 0;
+    foreach (SEED_MENU as $m) {
+        list($name, $portion, $price, $items) = $m;
+        if ((int)val('SELECT COUNT(*) FROM products WHERE name = ?', array($name)) === 0) {
+            q('INSERT INTO products (name, unit, price, batch_yield, portion_g, loss_pct, active) VALUES (?, ?, ?, 1, ?, 0, 1)',
+                array($name, 'porsiya', $price, $portion));
+            $added++;
+        }
+        $pid = (int)val('SELECT id FROM products WHERE name = ?', array($name));
+        if ((int)val('SELECT COUNT(*) FROM recipe_items WHERE product_id = ?', array($pid)) === 0) {
+            foreach ($items as $it) {
+                q('INSERT OR IGNORE INTO recipe_items (product_id, ingredient_id, qty) VALUES (?, (SELECT id FROM ingredients WHERE name = ?), ?)',
+                    array($pid, $it[0], $it[1]));
+            }
+        }
+    }
+    return $added;
+}
+
 function handle_auth(): void
 {
     $a = post('a');
@@ -439,9 +491,7 @@ function handle_auth(): void
         foreach (SEED_INGREDIENTS as $si) {
             q('INSERT OR IGNORE INTO ingredients (name, unit, category) VALUES (?, ?, ?)', $si);
         }
-        foreach (SEED_PRODUCTS as $sp) {
-            q('INSERT OR IGNORE INTO products (name, unit, price, batch_yield, portion_g, loss_pct, active) VALUES (?, ?, ?, 1, ?, 0, 1)', array($sp[0], 'porsiya', $sp[2], $sp[1]));
-        }
+        seed_menu();
         session_regenerate_id(true);
         $_SESSION['uid'] = $id;
         $_SESSION['csrf'] = bin2hex(random_bytes(16));
@@ -719,6 +769,11 @@ function handle_post(): void
                 });
                 flash('Retsept saqlandi (' . count($map) . ' ta xomashyo). Eslatma: oldingi ishlab chiqarish tannarxi o‘zgarmaydi.');
                 $extra['rp'] = $pid;
+                break;
+
+            case 'seed_menu':
+                $n = seed_menu();
+                flash($n ? $n . ' ta yangi mahsulot va retsept qo‘shildi.' : 'Standart menyu allaqachon mavjud. Yangi narsa qo‘shilmadi.');
                 break;
 
             /* ---- Kunni yopish va Telegram ---- */
@@ -1192,7 +1247,9 @@ function page_products(): string
     return card($ing ? 'Xomashyoni tahrirlash' : 'Yangi xomashyo / ziravor', $ingForm)
         . card('Xomashyo va ziravorlar', table(array('Nomi', 'Turi', 'Birlik', ''), $iRows))
         . card($pr ? 'Mahsulotni tahrirlash' : 'Yangi mahsulot', $prForm)
-        . card('Mahsulotlar', table(array('Nomi', 'Narx', '1 partiya', ''), $pRows, array(1)));
+        . card('Mahsulotlar', table(array('Nomi', 'Narx', '1 partiya', ''), $pRows, array(1)))
+        . card('Standart menyu', '<p class="hint">8 ta standart mahsulot (kabob, kuskavoy, tovuq, dumba, jigar) va ularning retseptlarini qo‘shadi. Mavjud mahsulotlarga tegmaydi.</p>'
+            . '<form method="post">' . csrf_field() . '<input type="hidden" name="p" value="products"><input type="hidden" name="a" value="seed_menu"><button class="btn sec" type="submit">Standart menyuni yuklash</button></form>');
 }
 
 function page_recipes(): string
