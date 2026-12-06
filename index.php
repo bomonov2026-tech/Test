@@ -971,54 +971,76 @@ function page_dash(string $d): string
 function page_sales(string $d): string
 {
     $prods = all('SELECT * FROM products WHERE active = 1 ORDER BY name');
-    $opts = '';
+    $tiles = '';
     foreach ($prods as $pr) {
-        $opts .= '<option value="' . (int)$pr['id'] . '">' . e($pr['name']) . ' — ' . money($pr['price']) . ' / ' . e($pr['unit'])
-            . ' (qoldiq ' . num(prod_stock((int)$pr['id'])) . ')</option>';
+        $pid = (int)$pr['id'];
+        $tiles .= '<label class="tile"><input type="radio" name="product_id" value="' . $pid . '" data-price="' . (int)$pr['price'] . '" required>'
+            . '<b>' . e($pr['name']) . '</b><small>' . money($pr['price']) . ' · qoldiq ' . num(prod_stock($pid)) . ' ' . e($pr['unit']) . '</small></label>';
     }
-    $form = '<form method="post" class="f-grid">' . csrf_field()
-        . '<input type="hidden" name="p" value="sales"><input type="hidden" name="a" value="sale">
-        <label class="f"><span>Sana</span><input type="date" name="date" value="' . e($d) . '" required></label>
-        <label class="f"><span>Mahsulot</span><select name="product_id" required>' . ($opts ?: '<option value="">Avval mahsulot qo‘shing</option>') . '</select></label>
-        <div class="g2">
-          <label class="f"><span>Miqdor (dona)</span><input name="qty" inputmode="decimal" required placeholder="masalan 10"></label>
-          <label class="f"><span>Narx (bo‘sh = standart)</span><input name="unit_price" inputmode="numeric" placeholder="standart"></label>
-        </div>
-        <fieldset class="pay"><legend>To‘lov turi</legend>
-          <label><input type="radio" name="payment" value="naqd" checked> Naqd</label>
-          <label><input type="radio" name="payment" value="karta"> Karta</label>
-          <label><input type="radio" name="payment" value="nasiya"> Nasiya</label>
-        </fieldset>
-        <div class="g2">
-          <label class="f"><span>Mijoz (nasiya uchun)</span><input name="customer" maxlength="60"></label>
-          <label class="f"><span>Oldindan to‘lov (nasiya)</span><input name="paid_now" inputmode="numeric" placeholder="0"></label>
-        </div>
-        <button class="btn" type="submit">Savdoni saqlash</button></form>';
+    if ($tiles === '') {
+        $tiles = '<p class="hint">Avval mahsulot qo‘shing (Mahsulotlar bo‘limi).</p>';
+    }
 
-    $rows = array();
+    $form = '<form method="post" class="f-grid" id="salef">' . csrf_field()
+        . '<input type="hidden" name="p" value="sales"><input type="hidden" name="a" value="sale"><input type="hidden" name="date" value="' . e($d) . '">'
+        . '<div class="lbl">1. Mahsulot</div><div class="tiles">' . $tiles . '</div>'
+        . '<div class="lbl">2. Miqdor</div>'
+        . '<div class="qty"><button type="button" class="stp" data-step="-1" aria-label="Kamaytirish">−</button>'
+        . '<input name="qty" id="qty" inputmode="decimal" placeholder="0" required aria-label="Miqdor">'
+        . '<button type="button" class="stp" data-step="1" aria-label="Ko‘paytirish">+</button></div>'
+        . '<div class="chips"><button type="button" class="chip" data-q="1">1</button><button type="button" class="chip" data-q="5">5</button>'
+        . '<button type="button" class="chip" data-q="10">10</button><button type="button" class="chip" data-q="20">20</button></div>'
+        . '<div class="lbl">3. To‘lov</div><div class="seg">'
+        . '<label class="tile on"><input type="radio" name="payment" value="naqd" checked><b>Naqd</b></label>'
+        . '<label class="tile"><input type="radio" name="payment" value="karta"><b>Karta</b></label>'
+        . '<label class="tile"><input type="radio" name="payment" value="nasiya"><b>Nasiya</b></label></div>'
+        . '<div id="nasiya" hidden class="g2"><label class="f"><span>Mijoz ismi</span><input name="customer" maxlength="60"></label>'
+        . '<label class="f"><span>Oldindan to‘lov</span><input name="paid_now" inputmode="numeric" placeholder="0"></label></div>'
+        . '<details class="pricebox"><summary>Narxni o‘zgartirish</summary>'
+        . '<label class="f" style="margin-top:10px"><span>Bir birlik narxi (bo‘sh = standart)</span><input name="unit_price" id="uprice" inputmode="numeric" placeholder="standart"></label></details>'
+        . '<div class="sumline"><span>Jami</span><b id="sumv">0 so‘m</b></div>'
+        . '<button class="btn" type="submit">Savdoni saqlash</button></form>'
+        . '<script>(function(){var f=document.getElementById("salef");if(!f)return;'
+        . 'var qty=document.getElementById("qty"),up=document.getElementById("uprice"),sv=document.getElementById("sumv"),nas=document.getElementById("nasiya");'
+        . 'function fmt(n){return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g," ")+" so‘m";}'
+        . 'function price(){var r=f.querySelector("input[name=product_id]:checked");var b=r?parseFloat(r.getAttribute("data-price"))||0:0;var o=parseFloat(String(up.value).replace(/\s/g,"").replace(",","."));return (up.value===""||isNaN(o))?b:o;}'
+        . 'function sum(){var q=parseFloat(String(qty.value).replace(",","."))||0;sv.textContent=fmt(q*price());}'
+        . 'function mark(name){f.querySelectorAll("input[name="+name+"]").forEach(function(i){i.parentNode.classList.toggle("on",i.checked);});}'
+        . 'f.querySelectorAll("input[type=radio]").forEach(function(i){i.addEventListener("change",function(){mark(i.name);sum();nas.hidden=!f.querySelector("input[name=payment]:checked")||f.querySelector("input[name=payment]:checked").value!=="nasiya";});});'
+        . 'f.querySelectorAll("[data-step]").forEach(function(b){b.addEventListener("click",function(){var v=(parseFloat(String(qty.value).replace(",","."))||0)+parseFloat(b.getAttribute("data-step"));qty.value=Math.max(0,v);sum();});});'
+        . 'f.querySelectorAll("[data-q]").forEach(function(b){b.addEventListener("click",function(){qty.value=b.getAttribute("data-q");sum();});});'
+        . 'qty.addEventListener("input",sum);up.addEventListener("input",sum);sum();})();</script>';
+
     $sales = all('SELECT s.*, p.name pname, p.unit punit, u.name uname,
                     COALESCE((SELECT SUM(amount) FROM payments WHERE sale_id = s.id), 0) paid
                   FROM sales s JOIN products p ON p.id = s.product_id LEFT JOIN users u ON u.id = s.user_id
                   WHERE s.date = ? ORDER BY s.id DESC', array($d));
     $sum = 0;
-    foreach ($sales as $s) {
-        $sum += (float)$s['total'];
+    $rowOf = function (array $s) use ($d): string {
         $pay = PAY_TYPES[$s['payment']];
         if ($s['payment'] === 'nasiya') {
-            $pay .= ' (qarz ' . money((float)$s['total'] - (float)$s['paid']) . ')';
+            $pay .= ' · qarz ' . money((float)$s['total'] - (float)$s['paid']);
         }
-        $rows[] = array(
-            e(substr($s['created'], 11, 5)),
-            e($s['pname']) . '<div class="kv">' . e($s['uname']) . ($s['customer'] !== '' ? ' · ' . e($s['customer']) : '') . '</div>',
-            num($s['qty']) . ' ' . e($s['punit']),
-            money($s['total']),
-            e($pay) . ' ' . del_form('sales', 'sale_del', (int)$s['id'], $d),
-        );
+        $who = $s['customer'] !== '' ? ' · ' . $s['customer'] : '';
+        return '<div class="srow"><div class="sinfo"><b>' . e($s['pname']) . '</b>'
+            . '<small>' . e(substr($s['created'], 11, 5)) . ' · ' . num($s['qty']) . ' ' . e($s['punit']) . ' · ' . e($pay) . e($who) . '</small></div>'
+            . '<div class="sval">' . money($s['total']) . '<div>' . del_form('sales', 'sale_del', (int)$s['id'], $d) . '</div></div></div>';
+    };
+    $recent = '';
+    $older = '';
+    foreach ($sales as $i => $s) {
+        $sum += (float)$s['total'];
+        if ($i < 5) { $recent .= $rowOf($s); } else { $older .= $rowOf($s); }
     }
-    $list = table(array('Vaqt', 'Mahsulot', 'Miqdor', 'Summa', 'To‘lov'), $rows, array(2, 3));
-    $list .= '<div class="total">Kun bo‘yicha jami: <b>' . money($sum) . '</b></div>';
+    if ($sales === array()) {
+        $recent = '<p class="hint">Bu kunda hali savdo yo‘q.</p>';
+    }
+    if ($older !== '') {
+        $recent .= '<details class="pricebox"><summary>Barcha savdolar (' . count($sales) . ')</summary>' . $older . '</details>';
+    }
+    $recent .= '<div class="total">Kun bo‘yicha jami: <b>' . money($sum) . '</b></div>';
 
-    return datebar('sales', $d) . card('Yangi savdo', $form) . card('Savdolar — ' . e($d), $list);
+    return datebar('sales', $d) . card('Yangi savdo', $form) . card('So‘nggi savdolar', $recent);
 }
 
 function page_prod(string $d): string
@@ -2110,6 +2132,36 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{width:100%;min-widt
 select{background-image:linear-gradient(45deg,transparent 50%,var(--sub) 50%),linear-gradient(135deg,var(--sub) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:32px}
 input:focus,select:focus{box-shadow:0 0 0 2px var(--ac)}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+/* savdo: plitkali tez kiritish */
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{position:relative;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:14px;border-radius:18px;background:var(--in);border:1.5px solid transparent;cursor:pointer;min-width:0;text-align:left}
+.tile input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
+.tile b{font-size:15px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.tile small{color:var(--sub);font-size:12.5px;line-height:1.35}
+.tile.on{border-color:var(--ac);background:var(--acs)}
+.tile:focus-within{box-shadow:0 0 0 2px var(--ac)}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.seg .tile{align-items:center;text-align:center;padding:16px 8px}
+.qty{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:8px;align-items:center}
+.qty input{text-align:center;font-size:24px;font-weight:700;height:56px}
+.stp{width:56px;height:56px;border-radius:16px;border:0;background:var(--in);color:var(--tx);font-size:24px;font-weight:600;cursor:pointer}
+.stp:active{opacity:.7}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{padding:9px 16px;border-radius:999px;background:var(--in);border:0;color:var(--tx);font-weight:600;font-size:14px;cursor:pointer}
+.chip:active{opacity:.7}
+.sumline{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:4px 2px;font-size:14px;color:var(--sub)}
+.sumline b{font-family:"Bebas Neue",Impact,sans-serif;font-size:40px;font-weight:400;letter-spacing:1px;color:var(--tx);font-variant-numeric:tabular-nums}
+.pricebox{background:var(--in);border-radius:14px;padding:12px 14px}
+.pricebox summary{cursor:pointer;color:var(--ac);font-weight:600;font-size:14px;list-style:none}
+.pricebox summary::-webkit-details-marker{display:none}
+.srow{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid var(--ln)}
+.srow:first-of-type{border-top:0}
+.sinfo{min-width:0}
+.sinfo b{display:block;font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.sinfo small{display:block;color:var(--sub);font-size:12.5px;margin-top:2px;line-height:1.4}
+.sval{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sval>div{font-weight:400;margin-top:2px}
+@media (max-width:460px){.seg{grid-template-columns:1fr 1fr 1fr}.seg .tile{padding:14px 4px}}
 .chk{display:flex;gap:8px;align-items:center;font-size:14px}
 .chk input{width:20px;height:20px}
 .pay{border:0;border-radius:14px;background:var(--in);padding:10px 14px;display:flex;flex-wrap:wrap;gap:10px 18px;margin:0}
