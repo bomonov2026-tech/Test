@@ -1676,25 +1676,25 @@ function render_png(array $r): ?string
     $col = function (string $hex) use ($im): int {
         return imagecolorallocate($im, hexdec(substr($hex, 0, 2)), hexdec(substr($hex, 2, 2)), hexdec(substr($hex, 4, 2)));
     };
-    $bg = $col('0B0908');
-    $white = $col('17120F');
-    $ink = $col('F3EDE6');
-    $sub = $col('8F8076');
-    $pos = $col('8FD694');
-    $neg = $col('FF7A6B');
-    $ln = $col('2B221D');
-    $accent = $col('FF5A1F');
-    $ribbon = $col('0B0908');
-    $cream = $col('FFF6EE');
-    $gold = $col('FF5A1F');
+    $bg = $col('EFEFF4');
+    $white = $col('FFFFFF');
+    $ink = $col('000000');
+    $sub = $col('707579');
+    $pos = $col('4FAE4E');
+    $neg = $col('E53935');
+    $ln = $col('E3E3E8');
+    $accent = $col('3390EC');
+    $ribbon = $col('2B7AD6');
+    $cream = $col('FFFFFF');
+    $gold = $col('FFFFFF');
     $brandFont = brand_font() ?: $font;
     imagefilledrectangle($im, 0, 0, $W, $H, $bg);
 
     // Olov gradienti: sariq → apelsin → qizil (logotipdagidek)
     for ($y = 0; $y < 150; $y++) {
         $t = $y / 150;
-        if ($t < 0.55) { $u = $t / 0.55; $r0 = 0xFF + (0xE8 - 0xFF) * $u; $g0 = 0x7A + (0x36 - 0x7A) * $u; $b0 = 0x2E + (0x1C - 0x2E) * $u; }
-        else { $u = ($t - 0.55) / 0.45; $r0 = 0xE8 + (0x7A - 0xE8) * $u; $g0 = 0x36 + (0x14 - 0x36) * $u; $b0 = 0x1C + (0x10 - 0x1C) * $u; }
+        if ($t < 0.55) { $u = $t / 0.55; $r0 = 0x6A + (0x33 - 0x6A) * $u; $g0 = 0xB3 + (0x90 - 0xB3) * $u; $b0 = 0xF3 + (0xEC - 0xF3) * $u; }
+        else { $u = ($t - 0.55) / 0.45; $r0 = 0x33 + (0x2B - 0x33) * $u; $g0 = 0x90 + (0x7A - 0x90) * $u; $b0 = 0xEC + (0xD6 - 0xEC) * $u; }
         $c = imagecolorallocate($im, (int)$r0, (int)$g0, (int)$b0);
         imageline($im, 0, $y, $W, $y, $c);
     }
@@ -2077,10 +2077,12 @@ function page_pw(): string
 function css(): string
 {
     return <<<'CSS'
-:root{--bg:#0B0908;--card:#17120F;--tx:#F3EDE6;--sub:#8F8076;--ln:#2B221D;--in:#1E1915;--ac:#FF5A1F;--acs:rgba(255,90,31,.14);--hero:linear-gradient(135deg,#FF7A2E 0%,#E8361C 55%,#7A1410 100%);--onhero:#FFF6EE;--onac:#FFF6EE;--pos:#8FD694;--neg:#FF7A6B;--okb:#14261A;--errb:#2E1512;--warnb:#2E210F;--bar:rgba(23,18,15,.94);--sh:none;--r:20px;color-scheme:dark}
+:root{--bg:#EFEFF4;--card:#FFFFFF;--tx:#000000;--sub:#707579;--ln:#E3E3E8;--in:#F1F1F4;--ac:#3390EC;--acs:rgba(51,144,236,.12);--hero:linear-gradient(135deg,#6AB3F3 0%,#3390EC 55%,#2B7AD6 100%);--onhero:#FFFFFF;--onac:#FFFFFF;--pos:#4FAE4E;--neg:#E53935;--okb:#E4F5E4;--errb:#FDE9E8;--warnb:#FFF5DC;--bar:rgba(255,255,255,.94);--sh:0 1px 2px rgba(0,0,0,.05);--r:20px;color-scheme:light}
+:root[data-theme="dark"]{--bg:#17212B;--card:#232E3C;--tx:#F5F5F5;--sub:#7F91A4;--ln:#2B3A4B;--in:#1B2632;--ac:#6AB3F3;--acs:rgba(106,179,243,.16);--hero:linear-gradient(135deg,#5288C1 0%,#3F6FA3 60%,#2E5A88 100%);--onhero:#FFFFFF;--onac:#FFFFFF;--pos:#7BC862;--neg:#EC3942;--okb:#1E3024;--errb:#3A1F24;--warnb:#3A3019;--bar:rgba(35,46,60,.94);--sh:none;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17212B;--card:#232E3C;--tx:#F5F5F5;--sub:#7F91A4;--ln:#2B3A4B;--in:#1B2632;--ac:#6AB3F3;--acs:rgba(106,179,243,.16);--hero:linear-gradient(135deg,#5288C1 0%,#3F6FA3 60%,#2E5A88 100%);--onhero:#FFFFFF;--onac:#FFFFFF;--pos:#7BC862;--neg:#EC3942;--okb:#1E3024;--errb:#3A1F24;--warnb:#3A3019;--bar:rgba(35,46,60,.94);--sh:none;color-scheme:dark}}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;background:var(--bg);color:var(--tx);overflow-x:hidden}
-.brand{font-family:"Lobster","Brush Script MT",cursive;font-weight:400;letter-spacing:.5px;color:var(--ac);text-shadow:0 2px 0 #5a1a08,0 0 18px rgba(255,90,31,.5)}
+.brand{font-family:"Lobster","Brush Script MT",cursive;font-weight:400;letter-spacing:.5px;color:var(--ac);text-shadow:0 2px 0 rgba(0,0,0,.12)}
 body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Roboto,"Segoe UI",Helvetica,Arial,sans-serif;font-size:15px;line-height:1.4;-webkit-font-smoothing:antialiased;min-height:100vh}
 button,input,select{font:inherit}
 .wrap{max-width:760px;margin:0 auto;padding:14px 14px calc(120px + env(safe-area-inset-bottom))}
@@ -2238,7 +2240,7 @@ th.n,td.n{text-align:right;white-space:nowrap}
 /* kirish sahifasi */
 .auth{max-width:380px;margin:44px auto 0;text-align:center}
 .logo{width:44px;height:44px;border-radius:50%;background:var(--hero);display:flex;align-items:center;justify-content:center;font-size:22px;flex:0 0 auto}
-.logo.big{width:76px;height:76px;font-size:38px;margin:0 auto 14px;box-shadow:0 12px 28px rgba(255,90,31,.4)}
+.logo.big{width:76px;height:76px;font-size:38px;margin:0 auto 14px;box-shadow:0 12px 28px rgba(51,144,236,.3)}
 .auth h1{font-size:24px;margin:0 0 6px;font-weight:700;letter-spacing:-.4px}
 .auth .sub{color:var(--sub);font-size:14px;margin:0 0 18px;line-height:1.5}
 .auth .card{text-align:left;padding:18px}
@@ -2262,7 +2264,7 @@ function layout(string $title, string $content): void
     $p = isset($_GET['p']) ? (string)$_GET['p'] : 'dash';
     echo '<!doctype html><html lang="uz"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0B0908">
+<meta name="theme-color" content="#EFEFF4">
 <meta name="robots" content="noindex,nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Lobster&display=swap" rel="stylesheet">
 <title>' . e($title) . ' — ' . e(APP_NAME) . '</title>
