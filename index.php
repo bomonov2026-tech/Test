@@ -21,7 +21,7 @@ const MIN_PASS   = 6;
 
 const PAGES       = ['dash', 'sales', 'prod', 'buy', 'exp', 'debt', 'stock', 'calc', 'close', 'products', 'recipes', 'rep', 'settings', 'pw'];
 const BOSS_PAGES  = ['products', 'recipes', 'rep', 'settings'];
-const BOSS_ACTIONS = ['sale_del', 'prod_del', 'buy_del', 'exp_del', 'adj', 'ing', 'prod_save', 'recipe', 'close', 'close_resend', 'tg_save', 'tg_test', 'seed_menu'];
+const BOSS_ACTIONS = ['sale_del', 'prod_del', 'buy_del', 'exp_del', 'adj', 'ing', 'prod_save', 'recipe', 'close', 'close_resend', 'tg_save', 'tg_test', 'seed_menu', 'month_send'];
 const UNITS_ING   = ['g' => 'gramm (g)', 'ml' => 'millilitr (ml)', 'dona' => 'dona'];
 const CATS_ING    = ['gosht' => 'Go‘sht', 'yog' => 'Yog‘', 'non' => 'Non / un', 'sabzavot' => 'Sabzavot', 'meva' => 'Meva', 'ziravor' => 'Ziravor', 'boshqa' => 'Boshqa'];
 const SEED_INGREDIENTS = array(
@@ -774,6 +774,12 @@ function handle_post(): void
             case 'seed_menu':
                 $n = seed_menu();
                 flash($n ? $n . ' ta yangi mahsulot va retsept qo‘shildi.' : 'Standart menyu allaqachon mavjud. Yangi narsa qo‘shilmadi.');
+                break;
+
+            case 'month_send':
+                $ym = date('Y-m', strtotime('first day of last month'));
+                list($ok, $info) = send_month($ym);
+                flash($ok ? 'Oylik hisobot (' . $ym . ') Telegram‘ga yuborildi.' : $info, $ok ? 'ok' : 'err');
                 break;
 
             /* ---- Kunni yopish va Telegram ---- */
@@ -1764,6 +1770,124 @@ function send_report(array $rep): array
     return tg_send_png($png, $cap);
 }
 
+/* ================= Oylik hisobot (avtomatik) ================= */
+function build_month(string $ym): array
+{
+    $from = $ym . '-01';
+    $to = date('Y-m-t', strtotime($from));
+    $r = array('ym' => $ym);
+
+    $s = one('SELECT COUNT(*) n, COALESCE(SUM(total),0) t, COALESCE(SUM(cost),0) c FROM sales WHERE date BETWEEN ? AND ?', array($from, $to));
+    $r['sales_count'] = (int)$s['n'];
+    $r['sales_total'] = (float)$s['t'];
+    $r['sales_cost'] = (float)$s['c'];
+
+    $r['by_pay'] = array('naqd' => 0.0, 'karta' => 0.0, 'nasiya' => 0.0);
+    foreach (all('SELECT payment, COALESCE(SUM(total),0) t FROM sales WHERE date BETWEEN ? AND ? GROUP BY payment', array($from, $to)) as $x) {
+        $r['by_pay'][$x['payment']] = (float)$x['t'];
+    }
+
+    $r['products'] = array();
+    foreach (all('SELECT p.name, p.unit, SUM(s.qty) q, SUM(s.total) t FROM sales s JOIN products p ON p.id = s.product_id
+                  WHERE s.date BETWEEN ? AND ? GROUP BY p.id ORDER BY t DESC', array($from, $to)) as $x) {
+        $r['products'][] = array('name' => $x['name'], 'unit' => $x['unit'], 'qty' => (float)$x['q'], 'total' => (float)$x['t']);
+    }
+
+    $r['made'] = (float)val('SELECT COALESCE(SUM(qty),0) FROM productions WHERE date BETWEEN ? AND ?', array($from, $to));
+
+    $r['meat'] = array();
+    foreach (all("SELECT i.name, SUM(pi.qty) q FROM production_items pi
+                  JOIN productions pr ON pr.id = pi.production_id JOIN ingredients i ON i.id = pi.ingredient_id
+                  WHERE pr.date BETWEEN ? AND ? AND i.category = 'gosht' AND i.unit = 'g'
+                  GROUP BY i.id ORDER BY q DESC", array($from, $to)) as $x) {
+        $r['meat'][] = array('name' => $x['name'], 'kg' => (float)$x['q'] / 1000);
+    }
+
+    $r['expenses'] = array();
+    foreach (all('SELECT category, COALESCE(SUM(amount),0) t FROM expenses WHERE date BETWEEN ? AND ? GROUP BY category ORDER BY t DESC', array($from, $to)) as $x) {
+        $r['expenses'][] = array('name' => $x['category'], 'total' => (float)$x['t']);
+    }
+    $r['purchases'] = (float)val('SELECT COALESCE(SUM(total),0) FROM purchases WHERE date BETWEEN ? AND ?', array($from, $to));
+    $r['debt_paid'] = (float)val("SELECT COALESCE(SUM(p.amount),0) FROM payments p JOIN sales s ON s.id = p.sale_id
+                                  WHERE s.payment = 'nasiya' AND p.date BETWEEN ? AND ?", array($from, $to));
+    $r['exp_total'] = 0.0;
+    foreach ($r['expenses'] as $x) { $r['exp_total'] += $x['total']; }
+    $r['profit'] = $r['sales_total'] - $r['sales_cost'] - $r['exp_total'];
+    return $r;
+}
+
+function month_text(array $m): string
+{
+    $ln = array();
+    $ln[] = 'Oylik hisobot: ' . $m['ym'];
+    $ln[] = '';
+    $ln[] = 'Savdo: ' . money($m['sales_total']) . ' (' . $m['sales_count'] . ' ta savdo)';
+    $ln[] = '  Naqd ' . money($m['by_pay']['naqd']) . ' · Karta ' . money($m['by_pay']['karta']) . ' · Nasiya ' . money($m['by_pay']['nasiya']);
+    $ln[] = 'Qarz undirildi: ' . money($m['debt_paid']);
+    $ln[] = 'Tannarx: ' . money($m['sales_cost']);
+    $ln[] = 'Xarajat: ' . money($m['exp_total']);
+    $ln[] = 'Xarid: ' . money($m['purchases']);
+    $ln[] = 'Sof foyda (xarajat bilan): ' . money($m['profit']);
+    $ln[] = '';
+    $ln[] = 'Sotilgan mahsulotlar:';
+    if (!$m['products']) { $ln[] = '  — savdo yo‘q'; }
+    foreach ($m['products'] as $x) {
+        $ln[] = '  ' . $x['name'] . ': ' . num($x['qty']) . ' ' . $x['unit'] . ' — ' . money($x['total']);
+    }
+    $ln[] = 'Ishlab chiqarildi: ' . num($m['made']) . ' dona';
+    $ln[] = '';
+    $ln[] = 'Go‘sht sarfi: ' . num(array_sum(array_column($m['meat'], 'kg'))) . ' kg';
+    foreach ($m['meat'] as $x) {
+        $ln[] = '  ' . $x['name'] . ': ' . num($x['kg']) . ' kg';
+    }
+    $ln[] = '';
+    $ln[] = 'Xarajatlar nimaga:';
+    if (!$m['expenses']) { $ln[] = '  — xarajat yo‘q'; }
+    foreach ($m['expenses'] as $x) {
+        $ln[] = '  ' . $x['name'] . ': ' . money($x['total']);
+    }
+    return implode("\n", $ln);
+}
+
+function send_month(string $ym): array
+{
+    $s = settings();
+    if (empty($s['chat_id'])) {
+        return array(false, 'Chat ID kiritilmagan (Telegram sozlamalari).');
+    }
+    return tg_call('sendMessage', array('chat_id' => (string)$s['chat_id'], 'text' => month_text(build_month($ym))));
+}
+
+/* Har oyning birinchi kunlari boshliq kirganda o'tgan oy hisobotini bir marta yuboradi (cron shart emas). */
+function maybe_send_monthly(): void
+{
+    $prev = date('Y-m', strtotime('first day of last month'));
+    $s = settings();
+    if (empty($s['bot_token']) || empty($s['chat_id'])) {
+        return;
+    }
+    if (!isset($s['monthly_last'])) {
+        // Birinchi o'rnatish: keyingi oydan boshlab yuboriladi
+        $s['monthly_last'] = $prev;
+        save_settings($s);
+        return;
+    }
+    if ($s['monthly_last'] === $prev) {
+        return;
+    }
+    if (isset($s['monthly_try']) && time() - (int)$s['monthly_try'] < 3600) {
+        return; // xato bo‘lsa, soatda bir marta qayta urinadi
+    }
+    $s['monthly_try'] = time();
+    save_settings($s);
+    list($ok) = send_month($prev);
+    if ($ok) {
+        $s = settings();
+        $s['monthly_last'] = $prev;
+        save_settings($s);
+    }
+}
+
 /* ================= Sahifalar: Kunni yopish va Sozlamalar ================= */
 function page_close(string $d): string
 {
@@ -1823,7 +1947,9 @@ function page_settings(): string
         . (font_file() ? 'topildi' : 'topilmadi — DejaVuSans.ttf ni data/font.ttf nomi bilan yuklang') . '</p>';
     $test = '<form method="post">' . csrf_field() . '<input type="hidden" name="p" value="settings"><input type="hidden" name="a" value="tg_test">
         <button class="btn sec" type="submit">Test xabar yuborish</button></form>';
-    return card('Telegram ulanishi', $form . $status) . card('Tekshirish', $test);
+    $monthly = '<p class="hint">O‘tgan oy hisoboti (savdo, sotilgan shashlik, go‘sht sarfi, xarajatlar) har oyning birinchi kuni boshliq ilovaga kirganda bir marta avtomatik Telegram‘ga yuboriladi.</p>'
+        . '<form method="post">' . csrf_field() . '<input type="hidden" name="p" value="settings"><input type="hidden" name="a" value="month_send"><button class="btn sec" type="submit">Oylik hisobotni hozir yuborish</button></form>';
+    return card('Telegram ulanishi', $form . $status) . card('Tekshirish', $test) . card('Oylik hisobot', $monthly);
 }
 
 function page_assort(): string
@@ -2090,6 +2216,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 if (me() === null) {
     layout('Kirish', page_auth());
     exit;
+}
+
+if (is_boss()) {
+    maybe_send_monthly();
 }
 
 if (isset($_GET['p']) && $_GET['p'] === 'close_img') {
