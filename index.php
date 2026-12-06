@@ -1877,9 +1877,9 @@ function page_pw(): string
 function css(): string
 {
     return <<<'CSS'
-:root{--bg:#EEF1F5;--card:#FFFFFF;--tx:#0E1621;--sub:#7D8895;--ln:#E9EDF2;--in:#F2F4F7;--ac:#2AABEE;--acs:rgba(42,171,238,.14);--hero:linear-gradient(135deg,#3DBBF5 0%,#2AABEE 42%,#1F8FDB 100%);--pos:#1FA855;--neg:#E5484D;--okb:#E3F6EA;--errb:#FDE7E8;--warnb:#FFF4DB;--bar:rgba(255,255,255,.94);--sh:0 1px 3px rgba(14,22,33,.05);--r:20px;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0E1621;--card:#17212B;--tx:#F5F7FA;--sub:#7F91A4;--ln:#243140;--in:#1E2A37;--ac:#4DB8F5;--acs:rgba(77,184,245,.16);--pos:#4ADE80;--neg:#FF6B6B;--okb:#12301E;--errb:#3A1A1C;--warnb:#3A2F12;--bar:rgba(23,33,43,.94);--sh:none;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0E1621;--card:#17212B;--tx:#F5F7FA;--sub:#7F91A4;--ln:#243140;--in:#1E2A37;--ac:#4DB8F5;--acs:rgba(77,184,245,.16);--pos:#4ADE80;--neg:#FF6B6B;--okb:#12301E;--errb:#3A1A1C;--warnb:#3A2F12;--bar:rgba(23,33,43,.94);--sh:none;color-scheme:dark}
+:root{--bg:#0B0B0C;--card:#17171A;--tx:#F4F2EE;--sub:#9A9590;--ln:#2A2A2E;--in:#1F1F23;--ac:#FF7A1A;--acs:rgba(255,122,26,.16);--hero:linear-gradient(135deg,#FFB020 0%,#FF6A00 45%,#C81E1E 100%);--pos:#4ADE80;--neg:#FF5A4E;--okb:#12301E;--errb:#3A1A1C;--warnb:#3A2F12;--bar:rgba(15,15,17,.94);--sh:none;--r:20px;color-scheme:dark}
+:root[data-theme="light"]{--bg:#F4F1EC;--card:#FFFFFF;--tx:#16120F;--sub:#7A716A;--ln:#E7E1DA;--in:#F5F1EC;--ac:#E8560F;--acs:rgba(232,86,15,.12);--hero:linear-gradient(135deg,#FFB020 0%,#FF6A00 45%,#C81E1E 100%);--pos:#1FA855;--neg:#D7322B;--okb:#E3F6EA;--errb:#FDE7E8;--warnb:#FFF4DB;--bar:rgba(255,255,255,.95);--sh:0 1px 3px rgba(0,0,0,.06);color-scheme:light}
+
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;background:var(--bg);color:var(--tx);overflow-x:hidden}
 body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Roboto,"Segoe UI",Helvetica,Arial,sans-serif;font-size:15px;line-height:1.4;-webkit-font-smoothing:antialiased;min-height:100vh}
@@ -1896,7 +1896,7 @@ a{color:var(--ac)}
 .out{font-size:13px;font-weight:600;color:var(--ac);text-decoration:none;padding:8px 14px;border-radius:999px;background:var(--acs);white-space:nowrap}
 
 /* bosh karta (balans uslubi) */
-.hero{position:relative;overflow:hidden;background:var(--hero);color:#fff;border-radius:24px;padding:20px 18px 16px;margin-bottom:12px;box-shadow:0 10px 26px rgba(42,171,238,.28)}
+.hero{position:relative;overflow:hidden;background:var(--hero);color:#fff;border-radius:24px;padding:20px 18px 16px;margin-bottom:12px;border:1px solid rgba(255,210,120,.35);text-shadow:0 1px 2px rgba(0,0,0,.35);box-shadow:0 10px 26px rgba(255,106,0,.35)}
 .hero:after{content:"";position:absolute;right:-50px;top:-60px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.12);pointer-events:none}
 .hero>*{position:relative}
 .hl{font-size:14px;opacity:.92;font-weight:500}
@@ -1994,7 +1994,7 @@ th.n,td.n{text-align:right;white-space:nowrap}
 /* kirish sahifasi */
 .auth{max-width:380px;margin:44px auto 0;text-align:center}
 .logo{width:44px;height:44px;border-radius:50%;background:var(--hero);display:flex;align-items:center;justify-content:center;font-size:22px;flex:0 0 auto}
-.logo.big{width:76px;height:76px;font-size:38px;margin:0 auto 14px;box-shadow:0 12px 28px rgba(42,171,238,.3)}
+.logo.big{width:76px;height:76px;font-size:38px;margin:0 auto 14px;box-shadow:0 12px 28px rgba(255,106,0,.4)}
 .auth h1{font-size:24px;margin:0 0 6px;font-weight:700;letter-spacing:-.4px}
 .auth .sub{color:var(--sub);font-size:14px;margin:0 0 18px;line-height:1.5}
 .auth .card{text-align:left;padding:18px}
@@ -2018,7 +2018,7 @@ function layout(string $title, string $content): void
     $p = isset($_GET['p']) ? (string)$_GET['p'] : 'dash';
     echo '<!doctype html><html lang="uz"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#2AABEE">
+<meta name="theme-color" content="#0B0B0C">
 <meta name="robots" content="noindex,nofollow">
 <title>' . e($title) . ' — ' . e(APP_NAME) . '</title>
 <style>' . css() . '</style></head><body><div class="wrap">';
