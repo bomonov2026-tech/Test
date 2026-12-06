@@ -33,6 +33,11 @@ const SEED_INGREDIENTS = array(
     array('Kivi', 'g', 'meva'), array('Limon', 'g', 'meva'),
     array('Tuz', 'g', 'ziravor'), array('Ziravorlar (aralash)', 'g', 'ziravor'), array('Qora qalampir', 'g', 'ziravor'),
 );
+/* Standart mahsulotlar: nomi va 1 porsiya og'irligi (g). Narx va retsept keyin kiritiladi. */
+const SEED_PRODUCTS = array(
+    array('Qiymali shashlik', 120), array('Kuskavoy', 130), array('Dumba jigar', 130),
+    array('Tovuq qanot', 150), array('Tovuq kuskavoy', 130), array('Qo‘y kuskavoy', 130),
+);
 const CATS_EXP    = ['Gaz', 'Ko‘mir', 'Ijara', 'Oylik', 'Transport', 'Kommunal', 'Ta‘mirlash', 'Boshqa'];
 const PAY_TYPES   = ['naqd' => 'Naqd', 'karta' => 'Karta', 'nasiya' => 'Nasiya'];
 const NAV = [
@@ -433,6 +438,9 @@ function handle_auth(): void
         $id = ins('users', array('name' => $name, 'pass' => password_hash($pass, PASSWORD_DEFAULT), 'role' => 'boss', 'active' => 1, 'created' => now()));
         foreach (SEED_INGREDIENTS as $si) {
             q('INSERT OR IGNORE INTO ingredients (name, unit, category) VALUES (?, ?, ?)', $si);
+        }
+        foreach (SEED_PRODUCTS as $sp) {
+            q('INSERT OR IGNORE INTO products (name, unit, price, batch_yield, portion_g, loss_pct, active) VALUES (?, ?, 0, 1, ?, 0, 1)', array($sp[0], 'porsiya', $sp[1]));
         }
         session_regenerate_id(true);
         $_SESSION['uid'] = $id;
