@@ -524,7 +524,7 @@ function page_auth(): string
     $msg = take_flash();
     $h = '<div class="auth">
         <div class="logo big">🍢</div>
-        <h1>' . e(APP_NAME) . '</h1>
+        <h1 class="brand">' . e(APP_NAME) . '</h1>
         <p class="sub">' . ($setup ? 'Birinchi kirish: boshliq (ega) hisobini yarating.' : 'Tizimga kirish uchun ism va parolingizni kiriting.') . '</p>';
     if ($msg) {
         $h .= '<div class="msg ' . e($msg[1]) . '">' . e($msg[0]) . '</div>';
@@ -1882,6 +1882,7 @@ function css(): string
 
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;background:var(--bg);color:var(--tx);overflow-x:hidden}
+.brand{font-family:"Lobster","Brush Script MT",cursive;font-weight:400;letter-spacing:.5px;color:var(--tx);text-shadow:0 2px 0 #7a1a00,0 0 18px rgba(255,122,26,.45)}
 body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Roboto,"Segoe UI",Helvetica,Arial,sans-serif;font-size:15px;line-height:1.4;-webkit-font-smoothing:antialiased;min-height:100vh}
 button,input,select{font:inherit}
 .wrap{max-width:760px;margin:0 auto;padding:14px 14px calc(110px + env(safe-area-inset-bottom))}
@@ -2020,6 +2021,7 @@ function layout(string $title, string $content): void
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0B0B0C">
 <meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Lobster&display=swap" rel="stylesheet">
 <title>' . e($title) . ' — ' . e(APP_NAME) . '</title>
 <style>' . css() . '</style></head><body><div class="wrap">';
     if ($u) {
