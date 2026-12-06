@@ -23,7 +23,16 @@ const PAGES       = ['dash', 'sales', 'prod', 'buy', 'exp', 'debt', 'stock', 'ca
 const BOSS_PAGES  = ['products', 'recipes', 'rep', 'settings'];
 const BOSS_ACTIONS = ['sale_del', 'prod_del', 'buy_del', 'exp_del', 'adj', 'ing', 'prod_save', 'recipe', 'close', 'close_resend', 'tg_save', 'tg_test'];
 const UNITS_ING   = ['g' => 'gramm (g)', 'ml' => 'millilitr (ml)', 'dona' => 'dona'];
-const CATS_ING    = ['gosht' => 'Go‘sht', 'yog' => 'Yog‘', 'non' => 'Non', 'sabzavot' => 'Sabzavot / piyoz', 'ziravor' => 'Ziravor', 'un' => 'Un', 'boshqa' => 'Boshqa'];
+const CATS_ING    = ['gosht' => 'Go‘sht', 'yog' => 'Yog‘', 'non' => 'Non / un', 'sabzavot' => 'Sabzavot', 'meva' => 'Meva', 'ziravor' => 'Ziravor', 'boshqa' => 'Boshqa'];
+const SEED_INGREDIENTS = array(
+    array('Mol go‘shti', 'g', 'gosht'), array('Qo‘y go‘shti', 'g', 'gosht'), array('Tovuq go‘shti', 'g', 'gosht'),
+    array('Tovuq qanotcha', 'g', 'gosht'), array('Jigar', 'g', 'gosht'),
+    array('Mol yog‘i', 'g', 'yog'), array('Dumba yog‘i', 'g', 'yog'), array('Qo‘y yog‘i', 'g', 'yog'),
+    array('Non', 'g', 'non'), array('Un', 'g', 'non'),
+    array('Piyoz', 'g', 'sabzavot'), array('Pomidor', 'g', 'sabzavot'), array('Bulg‘or qalampir', 'g', 'sabzavot'), array('Chesnok', 'g', 'sabzavot'),
+    array('Kivi', 'g', 'meva'), array('Limon', 'g', 'meva'),
+    array('Tuz', 'g', 'ziravor'), array('Ziravorlar (aralash)', 'g', 'ziravor'), array('Qora qalampir', 'g', 'ziravor'),
+);
 const CATS_EXP    = ['Gaz', 'Ko‘mir', 'Ijara', 'Oylik', 'Transport', 'Kommunal', 'Ta‘mirlash', 'Boshqa'];
 const PAY_TYPES   = ['naqd' => 'Naqd', 'karta' => 'Karta', 'nasiya' => 'Nasiya'];
 const NAV = [
@@ -395,6 +404,22 @@ function recipe_cost(int $pid): array
 }
 
 /* ================= Kirish / o'rnatish ================= */
+/* Retseptdagi jami go‘sht (g). Bir nechta go‘sht turi bo‘lsa, hammasi qo‘shiladi. */
+function meat_total(array $items): float
+{
+    $s = 0.0;
+    foreach ($items as $it) {
+        if ($it['category'] === 'gosht') {
+            $s += (float)$it['qty'];
+        }
+    }
+    if ($s > 0) {
+        return $s;
+    }
+    $m = main_item($items);
+    return $m ? (float)$m['qty'] : 0.0;
+}
+
 function handle_auth(): void
 {
     $a = post('a');
@@ -406,6 +431,9 @@ function handle_auth(): void
         if ($name === '' || mb_strlen($pass) < MIN_PASS) { flash('Ism bo‘sh bo‘lmasin, parol kamida ' . MIN_PASS . ' belgi bo‘lsin.', 'err'); go('dash'); }
         if ($pass !== $pass2) { flash('Parollar bir xil emas.', 'err'); go('dash'); }
         $id = ins('users', array('name' => $name, 'pass' => password_hash($pass, PASSWORD_DEFAULT), 'role' => 'boss', 'active' => 1, 'created' => now()));
+        foreach (SEED_INGREDIENTS as $si) {
+            q('INSERT OR IGNORE INTO ingredients (name, unit, category) VALUES (?, ?, ?)', $si);
+        }
         session_regenerate_id(true);
         $_SESSION['uid'] = $id;
         $_SESSION['csrf'] = bin2hex(random_bytes(16));
@@ -1199,7 +1227,7 @@ function page_recipes(): string
             <div class="kpi"><small>1 ta mahsulot tannarxi</small><b>' . money($perUnit) . '</b></div></div>';
     $m = main_item($items);
     $info = '<p class="hint">1 partiya jami: <b>' . num(array_sum(array_column($items, 'qty')), 0) . ' g</b> · '
-        . ($m ? 'asosiy go‘sht: ' . e($m['name']) . ' ' . num($m['qty'], 0) . ' g' : 'asosiy go‘sht kiritilmagan') . '</p>';
+        . 'go‘sht jami: ' . num(meat_total($items), 0) . ' g</p>';
     return card('Mahsulot tanlang', $pick) . card('Retsept — ' . e($prod['name']), $est . $info . $form);
 }
 
@@ -1295,7 +1323,8 @@ function page_calc(): string
     $totalG = array_sum(array_column($items, 'qty'));
     $loss = (float)$prod['loss_pct'];
     $pg = (float)$prod['portion_g'];
-    $factor = ($main && (float)$main['qty'] > 0) ? ($kg * 1000) / (float)$main['qty'] : 0.0;
+    $meatG = meat_total($items);
+    $factor = $meatG > 0 ? ($kg * 1000) / $meatG : 0.0;
     $outQty = $factor * eff_yield($prod, $totalG);
     $full = floor($outQty + 1e-9);
     $outKg = $factor * $totalG * (1 - $loss / 100) / 1000;
@@ -1318,7 +1347,7 @@ function page_calc(): string
         $state = $lack > 0.0001
             ? '<span class="neg">' . num($lack, 0) . ' ' . e($it['unit']) . ' kam</span>'
             : '<span class="pos">yetarli</span>';
-        $name = e($it['name']) . ($main && (int)$it['ingredient_id'] === (int)$main['ingredient_id'] ? ' <span class="kv">· asosiy</span>' : '');
+        $name = e($it['name']) . ($it['category'] === 'gosht' ? ' <span class="kv">· go‘sht</span>' : '');
         $row = array($name, $needTxt, $state);
         if ($boss) {
             $row[] = money($it['price'] * $need);
@@ -1364,8 +1393,9 @@ function page_calc(): string
 
     return card('Hisoblash', $form)
         . $kpi
-        . card('Xomashyo miqdori (' . num($kg) . ' kg asosiy go‘sht uchun)', table($head, $rows, $numCols))
-        . $write;
+        . card('Xomashyo miqdori (' . num($kg) . ' kg go‘sht uchun)', table($head, $rows, $numCols))
+        . $write
+        . page_assort();
 }
 
 /* ================= Sozlamalar (Telegram) ================= */
@@ -1723,6 +1753,49 @@ function page_settings(): string
     $test = '<form method="post">' . csrf_field() . '<input type="hidden" name="p" value="settings"><input type="hidden" name="a" value="tg_test">
         <button class="btn sec" type="submit">Test xabar yuborish</button></form>';
     return card('Telegram ulanishi', $form . $status) . card('Tekshirish', $test);
+}
+
+function page_assort(): string
+{
+    $boss = is_boss();
+    $rows = array();
+    foreach (all('SELECT * FROM products WHERE active = 1 ORDER BY name') as $p) {
+        list($items, $cost) = recipe_cost((int)$p['id']);
+        $meat = meat_total($items);
+        if (!$items || $meat <= 0) {
+            continue;
+        }
+        $total = array_sum(array_column($items, 'qty'));
+        $yield = eff_yield($p, $total);
+        $perKg = $yield * 1000 / $meat;
+        $unitCost = $yield > 0 ? $cost / $yield : 0.0;
+        $price = (float)$p['price'];
+        $row = array(e($p['name']), num($perKg) . ' ' . e($p['unit']));
+        if ($boss) {
+            $margin = $price > 0 ? ($price - $unitCost) / $price * 100 : 0;
+            $row[] = money($cost * 1000 / $meat);
+            $row[] = money($unitCost);
+        }
+        $row[] = money($price);
+        if ($boss) {
+            $row[] = '<span class="' . ($margin >= 0 ? 'pos' : 'neg') . '">' . num($margin, 1) . '%</span>';
+        }
+        $rows[] = $row;
+    }
+    if (!$rows) {
+        return '';
+    }
+    $head = array('Mahsulot', '1 kg go‘sht → chiqish', '1 porsiya narxi');
+    $num = array(1);
+    if ($boss) {
+        $head = array('Mahsulot', '1 kg go‘sht → chiqish', '1 kg tannarx', '1 porsiya tannarx', 'Sotuv narxi', 'Marja');
+        $num = array(1, 2, 3, 4, 5);
+    }
+    $head = $boss ? $head : array('Mahsulot', '1 kg go‘sht → chiqish', 'Sotuv narxi');
+    if (!$boss) {
+        $num = array(1, 2);
+    }
+    return card('Assortiment — 1 kg go‘sht bo‘yicha', table($head, $rows, $num));
 }
 
 function page_pw(): string
