@@ -1650,25 +1650,25 @@ function render_png(array $r): ?string
     $col = function (string $hex) use ($im): int {
         return imagecolorallocate($im, hexdec(substr($hex, 0, 2)), hexdec(substr($hex, 2, 2)), hexdec(substr($hex, 4, 2)));
     };
-    $bg = $col('0A0A0A');
-    $white = $col('161616');
-    $ink = $col('F5F0E6');
-    $sub = $col('9C9585');
-    $pos = $col('7BD389');
-    $neg = $col('E5736B');
-    $ln = $col('262626');
-    $accent = $col('D4AF37');
-    $ribbon = $col('0A0A0A');
-    $dark = $col('0A0A0A');
-    $gold = $col('D4AF37');
+    $bg = $col('0B0908');
+    $white = $col('17120F');
+    $ink = $col('F3EDE6');
+    $sub = $col('8F8076');
+    $pos = $col('8FD694');
+    $neg = $col('FF7A6B');
+    $ln = $col('2B221D');
+    $accent = $col('FF5A1F');
+    $ribbon = $col('0B0908');
+    $cream = $col('FFF6EE');
+    $gold = $col('FF5A1F');
     $brandFont = brand_font() ?: $font;
     imagefilledrectangle($im, 0, 0, $W, $H, $bg);
 
     // Olov gradienti: sariq → apelsin → qizil (logotipdagidek)
     for ($y = 0; $y < 150; $y++) {
         $t = $y / 150;
-        if ($t < 0.5) { $u = $t / 0.5; $r0 = 0xF5 + (0xD4 - 0xF5) * $u; $g0 = 0xD7 + (0xAF - 0xD7) * $u; $b0 = 0x7A + (0x37 - 0x7A) * $u; }
-        else { $u = ($t - 0.5) / 0.5; $r0 = 0xD4 + (0x9C - 0xD4) * $u; $g0 = 0xAF + (0x7A - 0xAF) * $u; $b0 = 0x37 + (0x22 - 0x37) * $u; }
+        if ($t < 0.55) { $u = $t / 0.55; $r0 = 0xFF + (0xE8 - 0xFF) * $u; $g0 = 0x7A + (0x36 - 0x7A) * $u; $b0 = 0x2E + (0x1C - 0x2E) * $u; }
+        else { $u = ($t - 0.55) / 0.45; $r0 = 0xE8 + (0x7A - 0xE8) * $u; $g0 = 0x36 + (0x14 - 0x36) * $u; $b0 = 0x1C + (0x10 - 0x1C) * $u; }
         $c = imagecolorallocate($im, (int)$r0, (int)$g0, (int)$b0);
         imageline($im, 0, $y, $W, $y, $c);
     }
@@ -1691,8 +1691,8 @@ function render_png(array $r): ?string
     $bt = function (int $size, int $x, int $y, int $color, $s) use ($im, $brandFont): void {
         imagettftext($im, $size, 0, $x, $y, $color, $brandFont, ptxt((string)$s));
     };
-    $bt(50, 40, 74, $dark, APP_NAME);
-    $text(20, 40, 102, $dark, 'Kun yopish · ' . $r['date']);
+    $bt(50, 40, 74, $cream, APP_NAME);
+    $text(20, 40, 102, $cream, 'Kun yopish · ' . $r['date']);
     imagefilledrectangle($im, 0, 118, $W, 150, $ribbon);
     $text(18, $W / 2, 142, $gold, 'FRESH MEAT ONLY · KUNLIK HISOBOT', 'center');
 
@@ -2051,11 +2051,10 @@ function page_pw(): string
 function css(): string
 {
     return <<<'CSS'
-:root{--bg:#0A0A0A;--card:#161616;--tx:#F5F0E6;--sub:#9C9585;--ln:#262626;--in:#1F1F1F;--ac:#D4AF37;--acs:rgba(212,175,55,.14);--hero:linear-gradient(135deg,#F5D77A 0%,#D4AF37 50%,#9C7A22 100%);--onhero:#0A0A0A;--onac:#0A0A0A;--pos:#7BD389;--neg:#E5736B;--okb:#1B2A1E;--errb:#2E1A18;--warnb:#2E2612;--bar:rgba(22,22,22,.92);--sh:none;--r:20px;color-scheme:dark}
-:root[data-theme="light"]{--bg:#F6F3EC;--card:#FFFFFF;--tx:#14110B;--sub:#7D7564;--ln:#E8E2D4;--in:#F3EFE6;--ac:#9C7A22;--acs:rgba(156,122,34,.12);--hero:linear-gradient(135deg,#F5D77A 0%,#D4AF37 50%,#9C7A22 100%);--onhero:#0A0A0A;--onac:#FFFFFF;--pos:#1F7A3D;--neg:#C0392B;--okb:#E4F2E7;--errb:#FBE9E7;--warnb:#FFF4D6;--bar:rgba(255,255,255,.94);--sh:0 1px 2px rgba(0,0,0,.05);color-scheme:light}
+:root{--bg:#0B0908;--card:#17120F;--tx:#F3EDE6;--sub:#8F8076;--ln:#2B221D;--in:#1E1915;--ac:#FF5A1F;--acs:rgba(255,90,31,.14);--hero:linear-gradient(135deg,#FF7A2E 0%,#E8361C 55%,#7A1410 100%);--onhero:#FFF6EE;--onac:#FFF6EE;--pos:#8FD694;--neg:#FF7A6B;--okb:#14261A;--errb:#2E1512;--warnb:#2E210F;--bar:rgba(23,18,15,.94);--sh:none;--r:20px;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;background:var(--bg);color:var(--tx);overflow-x:hidden}
-.brand{font-family:"Lobster","Brush Script MT",cursive;font-weight:400;letter-spacing:.5px;color:var(--ac);text-shadow:0 2px 0 #5a4512,0 0 18px rgba(212,175,55,.35)}
+.brand{font-family:"Lobster","Brush Script MT",cursive;font-weight:400;letter-spacing:.5px;color:var(--ac);text-shadow:0 2px 0 #5a1a08,0 0 18px rgba(255,90,31,.5)}
 body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Roboto,"Segoe UI",Helvetica,Arial,sans-serif;font-size:15px;line-height:1.4;-webkit-font-smoothing:antialiased;min-height:100vh}
 button,input,select{font:inherit}
 .wrap{max-width:760px;margin:0 auto;padding:14px 14px calc(120px + env(safe-area-inset-bottom))}
@@ -2073,15 +2072,15 @@ a{color:var(--ac)}
 .hero{position:relative;background:var(--hero);color:var(--onhero);border-radius:24px;padding:22px 16px 18px;margin-bottom:12px;text-align:center;box-shadow:var(--sh)}
 .hero>*{position:relative}
 .hl{font-size:14px;color:var(--onhero);opacity:.7;font-weight:500}
-.hv{font-size:40px;font-weight:800;letter-spacing:-.8px;margin:4px 0 4px;font-variant-numeric:tabular-nums;word-break:break-word}
+.hv{font-family:"Bebas Neue",Impact,sans-serif;font-size:64px;font-weight:400;letter-spacing:1px;line-height:1.05;margin:4px 0 4px;font-variant-numeric:tabular-nums;word-break:break-word}
 .hs{font-size:13px;color:var(--onhero);opacity:.75;line-height:1.5}
 .qact{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:18px}
 .qact a{display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;color:var(--onhero);font-size:12px;font-weight:500;text-align:center}
-.qact i{width:52px;height:52px;border-radius:50%;background:rgba(0,0,0,.14);color:var(--onhero);display:flex;align-items:center;justify-content:center;font-size:22px;font-style:normal}
+.qact i{width:52px;height:52px;border-radius:50%;background:rgba(255,246,238,.18);color:var(--onhero);display:flex;align-items:center;justify-content:center;font-size:22px;font-style:normal}
 
 /* kartalar va ro'yxatlar */
 .card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:16px;margin-bottom:12px}
-.sh{margin:0 0 12px;font-family:"Lobster","Brush Script MT",cursive;font-size:22px;font-weight:400;letter-spacing:.3px;color:var(--tx)}
+.sh{margin:0 0 12px;font-family:"Bebas Neue",Impact,sans-serif;font-size:28px;font-weight:400;letter-spacing:1.4px;text-transform:uppercase;color:var(--tx)}
 .msg{padding:12px 14px;border-radius:16px;margin-bottom:12px;font-weight:500;font-size:14px}
 .msg.ok{background:var(--okb);color:var(--pos)}
 .msg.err{background:var(--errb);color:var(--neg)}
@@ -2173,7 +2172,7 @@ th.n,td.n{text-align:right;white-space:nowrap}
 /* kirish sahifasi */
 .auth{max-width:380px;margin:44px auto 0;text-align:center}
 .logo{width:44px;height:44px;border-radius:50%;background:var(--hero);display:flex;align-items:center;justify-content:center;font-size:22px;flex:0 0 auto}
-.logo.big{width:76px;height:76px;font-size:38px;margin:0 auto 14px;box-shadow:0 12px 28px rgba(212,175,55,.3)}
+.logo.big{width:76px;height:76px;font-size:38px;margin:0 auto 14px;box-shadow:0 12px 28px rgba(255,90,31,.4)}
 .auth h1{font-size:24px;margin:0 0 6px;font-weight:700;letter-spacing:-.4px}
 .auth .sub{color:var(--sub);font-size:14px;margin:0 0 18px;line-height:1.5}
 .auth .card{text-align:left;padding:18px}
@@ -2183,7 +2182,7 @@ th.n,td.n{text-align:right;white-space:nowrap}
 @media (max-width:460px){
   .g2{grid-template-columns:1fr}
   .kpis{grid-template-columns:1fr}
-  .hv{font-size:30px}
+  .hv{font-size:48px}
   .inl-pay{grid-template-columns:1fr}
   .inl-pay .btn{width:100%}
   .sheet{right:-6px}
@@ -2197,9 +2196,9 @@ function layout(string $title, string $content): void
     $p = isset($_GET['p']) ? (string)$_GET['p'] : 'dash';
     echo '<!doctype html><html lang="uz"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0A0A0A">
+<meta name="theme-color" content="#0B0908">
 <meta name="robots" content="noindex,nofollow">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Lobster&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Lobster&display=swap" rel="stylesheet">
 <title>' . e($title) . ' — ' . e(APP_NAME) . '</title>
 <style>' . css() . '</style></head><body><div class="wrap">';
     if ($u) {
