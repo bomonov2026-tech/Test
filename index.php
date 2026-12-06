@@ -1877,15 +1877,16 @@ function page_pw(): string
 function css(): string
 {
     return <<<'CSS'
-:root{--bg:#0B0B0C;--card:#17171A;--tx:#F4F2EE;--sub:#9A9590;--ln:#2A2A2E;--in:#1F1F23;--ac:#FF7A1A;--acs:rgba(255,122,26,.16);--hero:linear-gradient(135deg,#FFB020 0%,#FF6A00 45%,#C81E1E 100%);--pos:#4ADE80;--neg:#FF5A4E;--okb:#12301E;--errb:#3A1A1C;--warnb:#3A2F12;--bar:rgba(15,15,17,.94);--sh:none;--r:20px;color-scheme:dark}
-:root[data-theme="light"]{--bg:#F4F1EC;--card:#FFFFFF;--tx:#16120F;--sub:#7A716A;--ln:#E7E1DA;--in:#F5F1EC;--ac:#E8560F;--acs:rgba(232,86,15,.12);--hero:linear-gradient(135deg,#FFB020 0%,#FF6A00 45%,#C81E1E 100%);--pos:#1FA855;--neg:#D7322B;--okb:#E3F6EA;--errb:#FDE7E8;--warnb:#FFF4DB;--bar:rgba(255,255,255,.95);--sh:0 1px 3px rgba(0,0,0,.06);color-scheme:light}
+:root{--bg:#F2F2F7;--card:#FFFFFF;--tx:#0F0F12;--sub:#8E8E93;--ln:#E5E5EA;--in:#F2F2F7;--ac:#F26A0F;--acs:rgba(242,106,15,.12);--hero:linear-gradient(135deg,#FFB020 0%,#FF6A00 45%,#C81E1E 100%);--pos:#1FA855;--neg:#E5484D;--okb:#E3F6EA;--errb:#FDE7E8;--warnb:#FFF4DB;--bar:rgba(255,255,255,.92);--sh:0 1px 2px rgba(0,0,0,.04);--r:20px;color-scheme:light}
+:root[data-theme="dark"]{--bg:#0B0B0C;--card:#17171A;--tx:#F4F2EE;--sub:#9A9590;--ln:#2A2A2E;--in:#1F1F23;--ac:#FF7A1A;--acs:rgba(255,122,26,.16);--hero:linear-gradient(135deg,#FFB020 0%,#FF6A00 45%,#C81E1E 100%);--pos:#4ADE80;--neg:#FF5A4E;--okb:#12301E;--errb:#3A1A1C;--warnb:#3A2F12;--bar:rgba(23,23,26,.92);--sh:none;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0B0B0C;--card:#17171A;--tx:#F4F2EE;--sub:#9A9590;--ln:#2A2A2E;--in:#1F1F23;--ac:#FF7A1A;--acs:rgba(255,122,26,.16);--hero:linear-gradient(135deg,#FFB020 0%,#FF6A00 45%,#C81E1E 100%);--pos:#4ADE80;--neg:#FF5A4E;--okb:#12301E;--errb:#3A1A1C;--warnb:#3A2F12;--bar:rgba(23,23,26,.92);--sh:none;color-scheme:dark}}
 
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;background:var(--bg);color:var(--tx);overflow-x:hidden}
 .brand{font-family:"Lobster","Brush Script MT",cursive;font-weight:400;letter-spacing:.5px;color:var(--tx);text-shadow:0 2px 0 #7a1a00,0 0 18px rgba(255,122,26,.45)}
 body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Roboto,"Segoe UI",Helvetica,Arial,sans-serif;font-size:15px;line-height:1.4;-webkit-font-smoothing:antialiased;min-height:100vh}
 button,input,select{font:inherit}
-.wrap{max-width:760px;margin:0 auto;padding:14px 14px calc(110px + env(safe-area-inset-bottom))}
+.wrap{max-width:760px;margin:0 auto;padding:14px 14px calc(120px + env(safe-area-inset-bottom))}
 a{color:var(--ac)}
 
 /* sarlavha */
@@ -1897,15 +1898,14 @@ a{color:var(--ac)}
 .out{font-size:13px;font-weight:600;color:var(--ac);text-decoration:none;padding:8px 14px;border-radius:999px;background:var(--acs);white-space:nowrap}
 
 /* bosh karta (balans uslubi) */
-.hero{position:relative;overflow:hidden;background:var(--hero);color:#fff;border-radius:24px;padding:20px 18px 16px;margin-bottom:12px;border:1px solid rgba(255,210,120,.35);text-shadow:0 1px 2px rgba(0,0,0,.35);box-shadow:0 10px 26px rgba(255,106,0,.35)}
-.hero:after{content:"";position:absolute;right:-50px;top:-60px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.12);pointer-events:none}
+.hero{position:relative;background:var(--card);color:var(--tx);border-radius:24px;padding:22px 16px 18px;margin-bottom:12px;text-align:center;box-shadow:var(--sh)}
 .hero>*{position:relative}
-.hl{font-size:14px;opacity:.92;font-weight:500}
-.hv{font-size:34px;font-weight:700;letter-spacing:-.6px;margin:6px 0 4px;font-variant-numeric:tabular-nums;word-break:break-word}
-.hs{font-size:13px;opacity:.92;line-height:1.5}
+.hl{font-size:14px;color:var(--sub);font-weight:500}
+.hv{font-size:40px;font-weight:800;letter-spacing:-.8px;margin:4px 0 4px;font-variant-numeric:tabular-nums;word-break:break-word}
+.hs{font-size:13px;color:var(--sub);line-height:1.5}
 .qact{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:18px}
-.qact a{display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;color:#fff;font-size:12px;font-weight:500;text-align:center}
-.qact i{width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-size:22px;font-style:normal}
+.qact a{display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;color:var(--tx);font-size:12px;font-weight:500;text-align:center}
+.qact i{width:52px;height:52px;border-radius:50%;background:var(--acs);color:var(--ac);display:flex;align-items:center;justify-content:center;font-size:22px;font-style:normal}
 
 /* kartalar va ro'yxatlar */
 .card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:16px;margin-bottom:12px}
@@ -1977,7 +1977,7 @@ th.n,td.n{text-align:right;white-space:nowrap}
 .total b{color:var(--tx);font-size:17px;margin-left:6px}
 
 /* pastki tab-bar (Wallet kabi) */
-.tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(760px,100%);display:grid;grid-template-columns:repeat(6,1fr);background:var(--bar);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border-top:1px solid var(--ln);padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:50}
+.tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(560px,calc(100% - 20px));border-radius:999px;box-shadow:0 8px 28px rgba(0,0,0,.14);display:grid;grid-template-columns:repeat(6,1fr);background:var(--bar);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);padding:6px 6px;z-index:50}
 .ti{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;text-decoration:none;color:var(--sub);font-size:11.5px;font-weight:500;position:relative}
 .ti i{font-size:21px;font-style:normal;line-height:1.1}
 .ti.on{color:var(--ac);font-weight:600}
@@ -2019,7 +2019,7 @@ function layout(string $title, string $content): void
     $p = isset($_GET['p']) ? (string)$_GET['p'] : 'dash';
     echo '<!doctype html><html lang="uz"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0B0B0C">
+<meta name="theme-color" content="#F2F2F7">
 <meta name="robots" content="noindex,nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Lobster&display=swap" rel="stylesheet">
 <title>' . e($title) . ' — ' . e(APP_NAME) . '</title>
