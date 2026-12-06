@@ -932,13 +932,7 @@ function page_dash(string $d): string
     $k = '<section class="hero"><div class="hl">Bugungi savdo · ' . (int)$s['n'] . ' ta</div>'
         . '<div class="hv">' . money($s['t']) . '</div>'
         . '<div class="hs">Naqd ' . money($pays['naqd']) . ' · Karta ' . money($pays['karta']) . ' · Nasiya ' . money($pays['nasiya']) . '</div>'
-        . '<div class="qact">'
-        . '<a href="?p=sales&d=' . e($d) . '"><i>🧾</i><span>Savdo</span></a>'
-        . '<a href="?p=prod&d=' . e($d) . '"><i>🍢</i><span>Ishlab chiqarish</span></a>'
-        . '<a href="?p=buy&d=' . e($d) . '"><i>📦</i><span>Xarid</span></a>'
-        . '<a href="?p=exp&d=' . e($d) . '"><i>💸</i><span>Xarajat</span></a>'
-        . '<a href="?p=close&d=' . e($d) . '"><i>🌙</i><span>Kunni yopish</span></a>'
-        . '</div></section>';
+        . '</section>';
     $kpi = '<details class="kpi-more"><summary>Batafsil ko‘rsatkichlar</summary><div class="kpis">';
     $kpi .= '<div class="kpi"><small>Kirim (to‘lovlar)</small><b>' . money($cashIn) . '</b></div>';
     $kpi .= '<div class="kpi"><small>Chiqim (xarid + xarajat)</small><b>' . money($buy + $exp) . '</b></div>';
@@ -958,11 +952,21 @@ function page_dash(string $d): string
         $rows[] = array(e($r['name']), num($r['qty']) . ' ' . e($r['unit']), money($r['total']));
     }
     $closed = one('SELECT created FROM day_closings WHERE date = ?', array($d));
-    $status = $closed
-        ? '<div class="msg ok">Kun yopilgan · ' . e((string)$closed['created']) . '</div>'
-        : '<div class="msg warn">Kun hali yopilmagan. “Kunni yopish” tugmasini bosing.</div>';
-
-    $html = datebar('dash', $d) . $k . $status;
+    $buyN = (int)val('SELECT COUNT(*) FROM purchases WHERE date = ?', array($d));
+    $steps = array(
+        array('🍢', 'Tayyorlash', (float)$pr['q'] > 0 ? num($pr['q']) . ' ta tayyorlandi' : 'Bugun hali tayyorlanmagan', 'prod', (float)$pr['q'] > 0),
+        array('🧾', 'Sotish', (int)$s['n'] > 0 ? (int)$s['n'] . ' ta savdo · ' . money($s['t']) : 'Savdo hali yo‘q', 'sales', (int)$s['n'] > 0),
+        array('📦', 'Xarid', $buyN > 0 ? $buyN . ' ta xarid · ' . money($buy) : 'Xarid hali yo‘q', 'buy', $buyN > 0),
+        array('💸', 'Xarajat', $exp > 0 ? money($exp) . ' sarflandi' : 'Xarajat hali yo‘q', 'exp', $exp > 0),
+        array('🌙', 'Kunni yopish', $closed ? 'Yopilgan · ' . substr((string)$closed['created'], 11, 5) : 'Hali yopilmagan', 'close', (bool)$closed),
+    );
+    $flow = '<h2 class="sh">Bugungi ish</h2><div class="steps">';
+    foreach ($steps as $st) {
+        $flow .= '<a class="step' . ($st[4] ? ' done' : '') . '" href="?p=' . $st[3] . '&d=' . e($d) . '">'
+            . '<i>' . $st[0] . '</i><span class="st"><b>' . e($st[1]) . '</b><small>' . e($st[2]) . '</small></span><span class="ch">›</span></a>';
+    }
+    $flow .= '</div>';
+    $html = datebar('dash', $d) . $k . $flow;
     $html .= card('Bugungi sotuv (mahsulot bo‘yicha)', table(array('Mahsulot', 'Miqdor', 'Summa'), $rows, array(1, 2)));
     $html .= $kpi;
     return $html;
@@ -2108,6 +2112,16 @@ a{color:var(--ac)}
 .msg.err{background:var(--errb);color:var(--neg)}
 .msg.warn{background:var(--warnb);color:var(--tx)}
 .msg.info{background:var(--acs);color:var(--ac)}
+.steps{display:flex;flex-direction:column;gap:10px;margin:0 0 14px}
+.step{display:flex;align-items:center;gap:14px;padding:14px 16px;min-height:72px;border-radius:var(--r);background:var(--card);color:var(--tx);text-decoration:none;box-shadow:var(--sh)}
+.step:active{opacity:.85}
+.step i{width:48px;height:48px;border-radius:50%;background:var(--acs);display:flex;align-items:center;justify-content:center;font-size:22px;font-style:normal;flex:0 0 auto}
+.step .st{flex:1;min-width:0}
+.step b{display:block;font-size:16px;font-weight:700}
+.step small{display:block;color:var(--sub);font-size:13px;margin-top:2px;overflow-wrap:anywhere}
+.step .ch{color:var(--sub);font-size:24px;line-height:1}
+.step.done i{background:var(--okb);color:var(--pos)}
+.step.done small{color:var(--tx);opacity:.8}
 .kpi-more{margin:0 0 12px}
 .kpi-more summary{cursor:pointer;list-style:none;background:var(--card);border-radius:var(--r);padding:14px 16px;font-weight:600;color:var(--ac);box-shadow:var(--sh)}
 .kpi-more summary::-webkit-details-marker{display:none}
