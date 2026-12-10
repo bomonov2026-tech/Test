@@ -19,7 +19,7 @@ const MAX_FAILS  = 5;      // shuncha noto'g'ri paroldan keyin vaqtincha bloklan
 const LOCK_SEC   = 600;    // bloklash vaqti (soniya)
 const MIN_PASS   = 6;
 
-const PAGES       = ['dash', 'sales', 'prod', 'buy', 'exp', 'debt', 'stock', 'calc', 'close', 'products', 'recipes', 'rep', 'settings', 'pw'];
+const PAGES       = ['dash', 'sales', 'prod', 'buy', 'exp', 'debt', 'stock', 'calc', 'masalliq', 'close', 'products', 'recipes', 'rep', 'settings', 'pw'];
 const BOSS_PAGES  = ['products', 'recipes', 'rep', 'settings'];
 const BOSS_ACTIONS = ['sale_del', 'prod_del', 'buy_del', 'exp_del', 'adj', 'ing', 'prod_save', 'recipe', 'close', 'close_resend', 'tg_save', 'tg_test', 'seed_menu', 'month_send'];
 const UNITS_ING   = ['g' => 'gramm (g)', 'ml' => 'millilitr (ml)', 'dona' => 'dona'];
@@ -76,6 +76,7 @@ const NAV = [
     ['debt', 'Nasiya', false],
     ['stock', 'Qoldiq', false],
     ['calc', 'Hisoblash', false],
+    ['masalliq', 'Kunlik masalliq', false],
     ['close', 'Kunni yopish', false],
     ['settings', 'Telegram sozlamalari', true],
     ['products', 'Mahsulot / xomashyo', true],
@@ -1290,6 +1291,109 @@ function page_products(): string
             . '<form method="post">' . csrf_field() . '<input type="hidden" name="p" value="products"><input type="hidden" name="a" value="seed_menu"><button class="btn sec" type="submit">Standart menyuni yuklash</button></form>');
 }
 
+/* Kunlik masalliq: bir nechta mahsulot kilosi bo‘yicha umumiy xomashyo (g/ml/dona) */
+function page_masalliq(): string
+{
+    $boss = is_boss();
+    $prods = all('SELECT * FROM products WHERE active = 1 ORDER BY name');
+    if (!$prods) {
+        return card('Kunlik masalliq', '<p class="muted">Avval mahsulot va retsept kiriting.</p>');
+    }
+    $kgs = isset($_GET['kg']) && is_array($_GET['kg']) ? $_GET['kg'] : array();
+
+    $form = '<form method="get" class="f-grid"><input type="hidden" name="p" value="masalliq">';
+    foreach ($prods as $pr) {
+        $pid = (int)$pr['id'];
+        $val = isset($kgs[$pid]) ? (string)$kgs[$pid] : '';
+        $form .= '<label class="f"><span>' . e($pr['name']) . ' — go‘sht (kg)</span>'
+            . '<input name="kg[' . $pid . ']" inputmode="decimal" value="' . e($val) . '" placeholder="0"></label>';
+    }
+    $form .= '<button class="btn" type="submit">Masalliqni hisoblash</button></form>';
+    $hint = '<p class="hint">Har bir mahsulot uchun asosiy go‘sht kilosini kiriting. Tizim retsept bo‘yicha barcha masalliqni grammda jamlaydi.</p>';
+
+    $need = array();
+    $outs = array();
+    $totalMeat = 0.0;
+    $totalCost = 0.0;
+    foreach ($prods as $pr) {
+        $pid = (int)$pr['id'];
+        $kg = max(0.0, (float)str_replace(',', '.', (string)(isset($kgs[$pid]) ? $kgs[$pid] : '0')));
+        if ($kg <= 0) {
+            continue;
+        }
+        list($items, $costBatch) = recipe_cost($pid);
+        if (!$items) {
+            continue;
+        }
+        $meatG = meat_total($items);
+        $factor = $meatG > 0 ? ($kg * 1000) / $meatG : 0.0;
+        $totalG = array_sum(array_column($items, 'qty'));
+        $outQty = $factor * eff_yield($pr, $totalG);
+        $totalMeat += $kg;
+        $totalCost += $factor * $costBatch;
+        $outs[] = array(e($pr['name']), num($kg) . ' kg', num(floor($outQty + 1e-9)) . ' ' . e($pr['unit']));
+        foreach ($items as $it) {
+            $iid = (int)$it['ingredient_id'];
+            if (!isset($need[$iid])) {
+                $need[$iid] = array('name' => $it['name'], 'unit' => $it['unit'], 'category' => $it['category'], 'qty' => 0.0, 'price' => (float)$it['price']);
+            }
+            $need[$iid]['qty'] += $factor * (float)$it['qty'];
+        }
+    }
+    if (!$need) {
+        return card('Kunlik masalliq', $form . $hint);
+    }
+
+    $catOrder = array_flip(array_keys(CATS_ING));
+    uasort($need, function ($a, $b) use ($catOrder) {
+        $ca = isset($catOrder[$a['category']]) ? $catOrder[$a['category']] : 99;
+        $cb = isset($catOrder[$b['category']]) ? $catOrder[$b['category']] : 99;
+        return $ca === $cb ? strcmp($a['name'], $b['name']) : $ca - $cb;
+    });
+    $rows = array();
+    $short = 0;
+    foreach ($need as $iid => $n) {
+        $have = ing_stock((int)$iid);
+        $lack = max(0.0, $n['qty'] - $have);
+        if ($lack > 0.0001) {
+            $short++;
+        }
+        $txt = num($n['qty'], 0) . ' ' . e($n['unit'])
+            . ($n['unit'] === 'g' && $n['qty'] >= 1000 ? ' <span class="kv">(' . num($n['qty'] / 1000) . ' kg)</span>' : '');
+        $state = $lack > 0.0001
+            ? '<span class="neg">' . num($lack, 0) . ' ' . e($n['unit']) . ' kam</span>'
+            : '<span class="pos">yetarli</span>';
+        $row = array(e($n['name']), $txt, $state);
+        if ($boss) {
+            $row[] = money($n['price'] * $n['qty']);
+        }
+        $rows[] = $row;
+    }
+    $head = array('Xomashyo', 'Kerak', 'Ombor');
+    $numCols = array(1);
+    if ($boss) {
+        $head[] = 'Tannarx';
+        $numCols[] = 3;
+    }
+
+    $kpi = '<div class="kpis">'
+        . '<div class="kpi"><small>Jami go‘sht</small><b>' . num($totalMeat) . ' kg</b></div>'
+        . '<div class="kpi"><small>Yetishmaydigan</small><b class="' . ($short ? 'neg' : 'pos') . '">' . $short . ' ta</b></div>';
+    if ($boss) {
+        $kpi .= '<div class="kpi"><small>Jami tannarx</small><b>' . money($totalCost) . '</b></div>';
+    }
+    $kpi .= '</div>';
+
+    $prodTbl = table(array('Mahsulot', 'Go‘sht', 'Chiqadi'), $outs, array(1, 2));
+    return card('Kunlik masalliq', $form . $hint)
+        . card('Natija', $kpi . card_flat('Mahsulotlar', $prodTbl) . card_flat('Xomashyo (jami)', table($head, $rows, $numCols)));
+}
+
+function card_flat(string $title, string $html): string
+{
+    return '<div class="subcard"><div class="lbl" style="margin-bottom:6px">' . $title . '</div>' . $html . '</div>';
+}
+
 function page_recipes(): string
 {
     $prods = all('SELECT * FROM products ORDER BY name');
@@ -1310,7 +1414,7 @@ function page_recipes(): string
     $form = '<form method="post">' . csrf_field()
         . '<input type="hidden" name="p" value="recipes"><input type="hidden" name="a" value="recipe">
         <input type="hidden" name="product_id" value="' . (int)$prod['id'] . '">
-        <p class="hint">1 partiya uchun sarf (g / ml / dona). Hisoblash bo‘limi asosiy go‘sht miqdoriga qarab masshtablaydi.</p>
+        <p class="hint">Retseptni 1 kg asosiy go‘sht uchun kiriting (g / ml / dona). Hisoblash va masalliq bo‘limi kilosiga qarab o‘zi masshtablaydi.</p>
         <div class="tw"><table class="rtbl"><thead><tr><th>Xomashyo</th><th class="n">Miqdor</th></tr></thead><tbody>';
     for ($i = 0; $i < $n; $i++) {
         $cur = isset($items[$i]) ? $items[$i] : null;
@@ -2124,6 +2228,7 @@ a{color:var(--ac)}
 .msg.err{background:var(--errb);color:var(--neg)}
 .msg.warn{background:var(--warnb);color:var(--tx)}
 .msg.info{background:var(--acs);color:var(--ac)}
+.subcard{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:14px;margin-bottom:12px}
 .steps{display:flex;flex-direction:column;gap:10px;margin:0 0 14px}
 .step{display:flex;align-items:center;gap:14px;padding:14px 16px;min-height:72px;border-radius:var(--r);background:var(--card);color:var(--tx);text-decoration:none;box-shadow:var(--sh)}
 .step:active{opacity:.85}
@@ -2377,6 +2482,7 @@ switch ($page) {
     case 'products': $out = page_products(); break;
     case 'recipes': $out = page_recipes(); break;
     case 'calc': $out = page_calc(); break;
+    case 'masalliq': $out = page_masalliq(); break;
     case 'rep': $out = page_rep($from, $to); break;
     case 'close': $out = page_close($d); break;
     case 'settings': $out = page_settings(); break;
