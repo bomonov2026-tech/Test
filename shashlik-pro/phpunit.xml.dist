@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="tests/bootstrap.php"
+         colors="true"
+         cacheDirectory=".phpunit.cache"
+         failOnRisky="true"
+         failOnWarning="true">
+    <testsuites>
+        <testsuite name="unit">
+            <directory>tests/Unit</directory>
+        </testsuite>
+        <testsuite name="integration">
+            <directory>tests/Integration</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>app</directory>
+        </include>
+    </source>
+    <php>
+        <!-- Test bazasi. Ishga tushirishdan oldin: CREATE DATABASE shashlik_test … -->
+        <env name="SHP_DB_HOST" value="127.0.0.1"/>
+        <env name="SHP_DB_PORT" value="3306"/>
+        <env name="SHP_DB_NAME" value="shashlik_test"/>
+        <env name="SHP_DB_USER" value="shp_test"/>
+        <env name="SHP_DB_PASS" value="shp_test_pw"/>
+        <env name="SHP_APP_KEY" value="test-only-key-0123456789abcdef0123456789abcdef"/>
+        <env name="SHP_BASE_URL" value="https://test.local"/>
+        <env name="SHP_BOT_TOKEN" value="123456:TEST-ONLY-BOT-TOKEN"/>
+    </php>
+</phpunit>

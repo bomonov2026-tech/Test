@@ -1,0 +1,8 @@
+# Hujjat ildizi noto‘g‘ri shashlik-pro/ ga qo‘yilganda ham ichki papkalar ochiq bo‘lmasin.
+# Asosiy ilova: shashlik-pro/public/ (uning .htaccess’i ishlaydi).
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^(app|config|database|storage|tests|bin|routes|docs|vendor)(/|$) - [F,L]
+  RewriteRule ^(composer\.(json|lock)|phpunit\.xml(\.dist)?|[A-Z_]+\.md|README\.md|\.gitignore)$ - [F,L]
+</IfModule>
+Options -Indexes

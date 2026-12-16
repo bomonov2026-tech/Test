@@ -1,0 +1,28 @@
+# SHASHLIK PRO — Apache (cPanel). Hujjat ildizi: shashlik-pro/public
+Options -Indexes -MultiViews
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # HTTPS majburiy (Mini App va cookie’lar faqat https da ishlaydi)
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+  # Haqiqiy statik fayllar (assets) to‘g‘ridan-to‘g‘ri beriladi
+  RewriteCond %{REQUEST_FILENAME} -f
+  RewriteRule ^ - [L]
+
+  # Qolgan hamma narsa front controller orqali
+  RewriteRule ^ index.php [QSA,L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+</IfModule>
+
+# PHP fayllarni faqat index.php orqali ishlatish
+<FilesMatch "^(?!index\.php$).*\.php$">
+  Require all denied
+</FilesMatch>

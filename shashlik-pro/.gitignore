@@ -1,0 +1,19 @@
+# Sirlar — hech qachon git’ga kirmasin
+config/config.php
+.env
+*.env
+
+# Ish fayllari va kesh
+vendor/
+composer.lock
+storage/logs/*.log
+storage/uploads/*
+!storage/uploads/.gitkeep
+storage/exports/*
+!storage/exports/.gitkeep
+storage/backups/*
+!storage/backups/.gitkeep
+.phpunit.result.cache
+.phpunit.cache/
+*.swp
+.DS_Store
