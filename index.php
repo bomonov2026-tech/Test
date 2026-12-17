@@ -305,7 +305,7 @@ function handle_post(): void {
                     set_setting('view_hash', password_hash($vp, PASSWORD_DEFAULT));
                     flash('Ko‘ruvchi paroli saqlandi.');
                 }
-                $anchor = 'access';
+                $anchor = 'sozlamalar';
                 break;
 
             case 'tg_setup':
@@ -331,7 +331,7 @@ function handle_post(): void {
                 if ($nid <= 0) throw new RuntimeException('Telegram ID raqamini to‘g‘ri kiriting.');
                 save_admin_ids(array_merge(admin_ids(), [$nid]));
                 flash('Telegram ID qo‘shildi: ' . $nid . '.');
-                $anchor = 'access';
+                $anchor = 'sozlamalar';
                 break;
 
             case 'adm_del':
@@ -341,7 +341,7 @@ function handle_post(): void {
                 if (!$left) throw new RuntimeException('Kamida bitta admin qolishi kerak.');
                 save_admin_ids($left);
                 flash('Telegram ID o‘chirildi.');
-                $anchor = 'access';
+                $anchor = 'sozlamalar';
                 break;
 
             case 'logout':
@@ -485,19 +485,19 @@ function handle_post(): void {
                     q('INSERT INTO types (name, emoji, price, pieces_per_kg, packaging) VALUES (?, ?, ?, ?, ?)', $vals);
                 }
                 flash('Shashlik turi saqlandi.');
-                $anchor = 'stock';
+                $anchor = 'types';
                 break;
 
             case 'type_on':
                 q('UPDATE types SET active=1 WHERE id=?', [(int)($_POST['id'] ?? 0)]);
                 flash('Shashlik turi qaytarildi.');
-                $anchor = 'stock';
+                $anchor = 'types';
                 break;
 
             case 'type_off':
                 q('UPDATE types SET active=0 WHERE id=?', [(int)($_POST['id'] ?? 0)]);
                 flash('Shashlik turi arxivga olindi.');
-                $anchor = 'stock';
+                $anchor = 'types';
                 break;
 
             case 'recipe':
@@ -561,7 +561,7 @@ function handle_post(): void {
                 if ($token !== '') set_setting('tg_token', $token);
                 if (isset($_POST['chat'])) set_setting('tg_chat', trim((string)$_POST['chat']));
                 flash('Telegram sozlamalari saqlandi.');
-                $anchor = 'access';
+                $anchor = 'sozlamalar';
                 break;
 
             case 'close_day':
@@ -886,9 +886,13 @@ details[open].rt summary::after{transform:rotate(-90deg)}
 .dpay{width:120px;flex:0 0 120px;text-align:right;font-weight:600;padding:8px 10px;min-height:38px}
 [hidden]{display:none!important}
 .wrap{padding-bottom:56px}
-.tl{display:flex;align-items:center;gap:10px;min-width:0;width:100%}
-.top{flex-wrap:wrap;row-gap:8px}
-.top .datef{margin-left:auto}
+.tl{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto}
+.top{flex-wrap:nowrap;align-items:center;padding:10px 0 8px}
+.top .datef{margin-left:0;gap:4px}
+.top .brand{font-size:21px;overflow:hidden;text-overflow:ellipsis}
+.top .burger{width:36px;height:36px;flex:0 0 36px;border-radius:10px}
+.top .datef input[type=date]{width:104px;height:30px;font-size:13px;padding:0 4px}
+.top .navb{width:30px;height:30px;font-size:18px;flex:0 0 30px}
 .burger{width:40px;height:40px;flex:0 0 40px;border:0;border-radius:12px;background:var(--acc);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;cursor:pointer;padding:0}
 .burger i{display:block;width:18px;height:2px;border-radius:2px;background:#fff}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
@@ -991,6 +995,11 @@ function render_app(string $d): string {
     extract($F);
     $rep = $F;
     $pay = $F['pay_set'];
+    // Nasiya ro‘yxati (ko‘rinishdan oldin hisoblanishi shart)
+    $debts = array_values(array_filter(
+        all('SELECT d.*, d.amount - COALESCE((SELECT SUM(p.amount) FROM debt_payments p WHERE p.debt_id = d.id), 0) AS remaining FROM debts d WHERE d.paid = 0 ORDER BY d.id DESC'),
+        fn($x) => (float)$x['remaining'] > 0.5));
+    $debtSum = array_sum(array_map(fn($x) => (float)$x['remaining'], $debts));
 
     $optHtml = '';
     foreach ($types as $t) $optHtml .= '<option value="' . (int)$t['id'] . '">' . h($t['emoji'] . ' ' . $t['name']) . '</option>';
@@ -1035,7 +1044,7 @@ function render_app(string $d): string {
         $pc = $PAL[$ri % count($PAL)]; ?>
       <div class="rtile" data-out="<?= (int)$r['out'] ?>" data-left="<?= $r['closed'] ? (int)$r['left'] : -1 ?>" data-price="<?= (float)$t['price'] ?>" style="background:linear-gradient(135deg,<?= $pc[0] ?>,<?= $pc[1] ?>)">
         <div class="rt-top">
-          <div class="rt-ico"><?= emoji_icon($t['emoji'], 26) ?></div>
+          <div class="rt-num-w"><div class="rt-num out-v"><?= (int)$r['out'] ?></div><div class="rt-cap">chiqdi jami</div></div>
           <div class="rt-num-w"><div class="rt-num sold-v"><?= (int)$r['sold'] ?></div><div class="rt-cap">sotildi</div></div>
         </div>
         <div class="rt-ro">Chiqdi: <b><?= (int)$r['out'] ?></b> · Qaytgan: <b><?= $r['closed'] ? (int)$r['left'] : '—' ?></b></div>
@@ -1045,13 +1054,11 @@ function render_app(string $d): string {
         </div>
         <div>
           <div class="rt-name"><?= h($t['name']) ?></div>
-          <div class="rt-meta">Chiqdi jami: <b class="out-v"><?= (int)$r['out'] ?></b></div>
-          <div class="rt-money"><span class="money-v"><?= money($r['revenue']) ?></span></div>
         </div>
       </div>
       <?php endforeach; ?>
     </div>
-    <div class="dtot" id="daytot">Jami sotildi: <?= (int)$rep['sold'] ?> ta · tushum: <?= money($rep['revenue']) ?></div>
+    <div class="dtot" id="daytot">Jami sotildi: <?= (int)$rep['sold'] ?> ta</div>
     <button class="btn" type="submit">Saqlash</button>
   </form>
   <?php endif; ?>
@@ -1070,10 +1077,9 @@ function render_app(string $d): string {
         var money = sold * (parseFloat(c.dataset.price) || 0);
         c.querySelector('.sold-v').textContent = sold;
         c.querySelector('.out-v').textContent = tot;
-        c.querySelector('.money-v').textContent = fmt(money);
         totS += sold; totM += money;
       });
-      document.getElementById('daytot').textContent = 'Jami sotildi: ' + totS + ' ta · tushum: ' + fmt(totM);
+      document.getElementById('daytot').textContent = 'Jami sotildi: ' + totS + ' ta';
     }
     tiles.forEach(function (c) { c.querySelectorAll('input').forEach(function (i) { i.addEventListener('input', calc); }); });
     calc();
@@ -1081,58 +1087,9 @@ function render_app(string $d): string {
   </script>
 </section>
 
-  <section class="card adm-only" id="types">
-    <h2><?= ico('utensils') ?> Shashlik turlari</h2>
-    <p class="sub">Sotuv katakchalarida faqat faol turlar ko‘rinadi. Yangi tur qo‘shing yoki arxivdagini qaytaring.</p>
-    <div class="dlist">
-      <?php foreach (all('SELECT * FROM types ORDER BY active DESC, id') as $t): ?>
-      <div class="drow">
-        <div class="ico"><?= emoji_icon($t['emoji']) ?></div>
-        <div class="dinfo">
-          <div class="dname"><?= h($t['name']) ?></div>
-          <div class="dmeta"><?= money($t['price']) ?> · 1 dona <?= h(dec(1000 / max(0.1, (float)$t['pieces_per_kg']))) ?> g<?= (int)$t['active'] ? '' : ' · arxivda' ?></div>
-        </div>
-        <form method="post" action="index.php">
-          <input type="hidden" name="csrf" value="<?= $csrf ?>"><input type="hidden" name="d" value="<?= h($d) ?>">
-          <input type="hidden" name="a" value="<?= (int)$t['active'] ? 'type_off' : 'type_on' ?>"><input type="hidden" name="id" value="<?= (int)$t['id'] ?>">
-          <button class="dbtn<?= (int)$t['active'] ? ' del' : '' ?>" type="submit"><?= (int)$t['active'] ? 'Arxivga' : 'Qaytarish' ?></button>
-        </form>
-      </div>
-      <details class="rt" style="padding:0 14px 12px">
-        <summary>Tahrirlash</summary>
-        <form method="post" action="index.php">
-          <input type="hidden" name="csrf" value="<?= $csrf ?>"><input type="hidden" name="d" value="<?= h($d) ?>">
-          <input type="hidden" name="a" value="type"><input type="hidden" name="id" value="<?= (int)$t['id'] ?>">
-          <label class="field"><span>Nomi</span><input name="name" required value="<?= h($t['name']) ?>"></label>
-          <label class="field"><span>Belgi</span>
-            <select name="emoji"><?php foreach (EMOJIS as $e): ?><option value="<?= h($e) ?>"<?= $e === $t['emoji'] ? ' selected' : '' ?>><?= h($e) ?></option><?php endforeach; ?></select>
-          </label>
-          <div class="two">
-            <label class="field"><span>Narxi (so‘m/dona)</span><input name="price" inputmode="decimal" value="<?= h(dec((float)$t['price'], 2)) ?>"></label>
-            <label class="field"><span>1 dona (gramm)</span><input name="grams" inputmode="decimal" value="<?= h(dec(1000 / max(0.1, (float)$t['pieces_per_kg']), 1)) ?>"></label>
-          </div>
-          <label class="field"><span>Qadoq (so‘m/dona)</span><input name="pack" inputmode="decimal" value="<?= h(dec((float)$t['packaging'], 2)) ?>"></label>
-          <button class="btn" type="submit">Saqlash</button>
-        </form>
-      </details>
-      <?php endforeach; ?>
-    </div>
-    <form method="post" action="index.php" class="debt-add">
-      <input type="hidden" name="csrf" value="<?= $csrf ?>"><input type="hidden" name="d" value="<?= h($d) ?>">
-      <input type="hidden" name="a" value="type">
-      <label class="field"><span>Nomi</span><input name="name" required placeholder="masalan: Dumba shashlik"></label>
-      <label class="field"><span>Belgi</span>
-        <select name="emoji"><?php foreach (EMOJIS as $e): ?><option value="<?= h($e) ?>"><?= h($e) ?></option><?php endforeach; ?></select>
-      </label>
-      <div class="two">
-        <label class="field"><span>Narxi (so‘m/dona)</span><input name="price" inputmode="decimal" placeholder="masalan: 18000"></label>
-        <label class="field"><span>1 dona (gramm)</span><input name="grams" inputmode="decimal" value="100"></label>
-      </div>
-      <label class="field"><span>Qadoq (so‘m/dona)</span><input name="pack" inputmode="decimal" value="0"></label>
-      <button class="btn" type="submit">Tur qo‘shish</button>
-    </form>
-  </section>
 
+</div>
+<div class="view" id="v-sozlamalar">
   <section class="card adm-only" id="access">
     <h2><?= ico('x') ?> Kirish</h2>
     <p class="sub">Faqat ro‘yxatdagi Telegram ID lar kira oladi. Ilovani Telegram ichidan ochish kerak.</p>
@@ -1226,6 +1183,57 @@ function render_app(string $d): string {
   </table>
   <?php endif; ?>
 </section>
+  <section class="card adm-only" id="types">
+    <h2><?= ico('utensils') ?> Shashlik turlari</h2>
+    <p class="sub">Sotuv katakchalarida faqat faol turlar ko‘rinadi. Yangi tur qo‘shing yoki arxivdagini qaytaring.</p>
+    <div class="dlist">
+      <?php foreach (all('SELECT * FROM types ORDER BY active DESC, id') as $t): ?>
+      <div class="drow">
+        <div class="ico"><?= emoji_icon($t['emoji']) ?></div>
+        <div class="dinfo">
+          <div class="dname"><?= h($t['name']) ?></div>
+          <div class="dmeta"><?= money($t['price']) ?> · 1 dona <?= h(dec(1000 / max(0.1, (float)$t['pieces_per_kg']))) ?> g<?= (int)$t['active'] ? '' : ' · arxivda' ?></div>
+        </div>
+        <form method="post" action="index.php">
+          <input type="hidden" name="csrf" value="<?= $csrf ?>"><input type="hidden" name="d" value="<?= h($d) ?>">
+          <input type="hidden" name="a" value="<?= (int)$t['active'] ? 'type_off' : 'type_on' ?>"><input type="hidden" name="id" value="<?= (int)$t['id'] ?>">
+          <button class="dbtn<?= (int)$t['active'] ? ' del' : '' ?>" type="submit"><?= (int)$t['active'] ? 'Arxivga' : 'Qaytarish' ?></button>
+        </form>
+      </div>
+      <details class="rt" style="padding:0 14px 12px">
+        <summary>Tahrirlash</summary>
+        <form method="post" action="index.php">
+          <input type="hidden" name="csrf" value="<?= $csrf ?>"><input type="hidden" name="d" value="<?= h($d) ?>">
+          <input type="hidden" name="a" value="type"><input type="hidden" name="id" value="<?= (int)$t['id'] ?>">
+          <label class="field"><span>Nomi</span><input name="name" required value="<?= h($t['name']) ?>"></label>
+          <label class="field"><span>Belgi</span>
+            <select name="emoji"><?php foreach (EMOJIS as $e): ?><option value="<?= h($e) ?>"<?= $e === $t['emoji'] ? ' selected' : '' ?>><?= h($e) ?></option><?php endforeach; ?></select>
+          </label>
+          <div class="two">
+            <label class="field"><span>Narxi (so‘m/dona)</span><input name="price" inputmode="decimal" value="<?= h(dec((float)$t['price'], 2)) ?>"></label>
+            <label class="field"><span>1 dona (gramm)</span><input name="grams" inputmode="decimal" value="<?= h(dec(1000 / max(0.1, (float)$t['pieces_per_kg']), 1)) ?>"></label>
+          </div>
+          <label class="field"><span>Qadoq (so‘m/dona)</span><input name="pack" inputmode="decimal" value="<?= h(dec((float)$t['packaging'], 2)) ?>"></label>
+          <button class="btn" type="submit">Saqlash</button>
+        </form>
+      </details>
+      <?php endforeach; ?>
+    </div>
+    <form method="post" action="index.php" class="debt-add">
+      <input type="hidden" name="csrf" value="<?= $csrf ?>"><input type="hidden" name="d" value="<?= h($d) ?>">
+      <input type="hidden" name="a" value="type">
+      <label class="field"><span>Nomi</span><input name="name" required placeholder="masalan: Dumba shashlik"></label>
+      <label class="field"><span>Belgi</span>
+        <select name="emoji"><?php foreach (EMOJIS as $e): ?><option value="<?= h($e) ?>"><?= h($e) ?></option><?php endforeach; ?></select>
+      </label>
+      <div class="two">
+        <label class="field"><span>Narxi (so‘m/dona)</span><input name="price" inputmode="decimal" placeholder="masalan: 18000"></label>
+        <label class="field"><span>1 dona (gramm)</span><input name="grams" inputmode="decimal" value="100"></label>
+      </div>
+      <label class="field"><span>Qadoq (so‘m/dona)</span><input name="pack" inputmode="decimal" value="0"></label>
+      <button class="btn" type="submit">Tur qo‘shish</button>
+    </form>
+  </section>
 </div>
 <div class="view" id="v-xarajat">
 <section class="card" id="exp">
@@ -1320,12 +1328,6 @@ function render_app(string $d): string {
 <?php
   $expSum = (float)val('SELECT COALESCE(SUM(amount),0) FROM expenses WHERE date=?', [$d]);
 ?>
-<?php
-  $debts = array_values(array_filter(
-    all('SELECT d.*, d.amount - COALESCE((SELECT SUM(p.amount) FROM debt_payments p WHERE p.debt_id = d.id), 0) AS remaining FROM debts d WHERE d.paid = 0 ORDER BY d.id DESC'),
-    fn($x) => (float)$x['remaining'] > 0.5));
-  $debtSum = array_sum(array_map(fn($x) => (float)$x['remaining'], $debts));
-?>
 
 <!-- Nasiya oynasi -->
 
@@ -1366,10 +1368,11 @@ function render_app(string $d): string {
   <a href="#xarajat" data-t="xarajat"><i><?= ico('wallet', 16) ?></i>Xarajat</a>
   <a href="#nasiya" data-t="nasiya"><i><?= ico('notebook-pen', 16) ?></i>Nasiya</a>
   <a href="#kunlik" data-t="kunlik"><i><?= ico('calendar-check', 16) ?></i>Kunlik yopish</a>
+  <a href="#sozlamalar" data-t="sozlamalar" class="adm-only"><i><?= ico('rows', 16) ?></i>Sozlamalar</a>
 </aside>
 <script>
 (function () {
-  var map = {sotuv:'sotuv', stock:'sotuv', tayyor:'tayyor', prod:'tayyor',
+  var map = {sotuv:'sotuv', stock:'sotuv', tayyor:'tayyor', prod:'tayyor', types:'tayyor', sozlamalar:'sozlamalar',
              xarajat:'xarajat', exp:'xarajat', nasiya:'nasiya', kunlik:'kunlik', close:'kunlik'};
   function show() {
     var key = map[(location.hash || '#sotuv').slice(1)] || 'sotuv';
