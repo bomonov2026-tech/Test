@@ -8,17 +8,17 @@
 <style>
 /* Tandir palitrasi: jigarrang, oltin, krem */
 :root{
-  --bg:#FFF7E8;          /* krem fon, non rangi */
-  --sec:#F3E6CC;         /* sariq-krem ichki fon */
-  --text:#3B2414;        /* to'q jigarrang matn */
-  --hint:#8A6A4F;
-  --brown:#5C3A21;      /* tandir jigarrangi */
-  --gold:#E0A526;       /* oltin-sariq aksent */
-  --link:#B9771C;
-  --btn:#5C3A21;
-  --btn-text:#FFF7E8;
-  --sep:rgba(92,58,33,.14);
-  --green:#2E7D32; --red:#B3261E;
+  --bg:#FFFFFF;
+  --sec:#F2F4F7;
+  --text:#0D1421;
+  --hint:#7A8699;
+  --brown:#0098EA;
+  --gold:#0098EA;
+  --link:#0098EA;
+  --btn:#0098EA;
+  --btn-text:#FFFFFF;
+  --sep:rgba(13,20,33,.07);
+  --green:#1DB954; --red:#FF3B30;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;background:var(--sec);color:var(--text);padding-bottom:76px;min-height:100vh}
@@ -56,6 +56,19 @@ input,select{width:100%;padding:11px 12px;border:none;border-radius:10px;backgro
 .empty{text-align:center;color:var(--hint);padding:20px;font-size:14px}
 .del{background:none;border:none;color:var(--red);font-size:14px;cursor:pointer;margin-left:6px}
 .tile-summary{margin:0 12px}
+
+/* Wallet uslubi: gradient sarlavha, yumaloq kartalar, katta raqamlar */
+header{background:linear-gradient(135deg,#00B2FF 0%,#0064D6 100%) !important;color:#FFFFFF !important;border-bottom:none !important;letter-spacing:.2px}
+.tabs{background:#FFFFFF !important;border-top:1px solid var(--sep) !important}
+.tabs button{color:#7A8699 !important}
+.tabs button.active{color:var(--brown) !important}
+.section{border-radius:20px !important;box-shadow:none !important}
+.tile{border-radius:20px !important;box-shadow:none !important;border:none !important}
+.section-title{color:var(--hint) !important;font-weight:600 !important;letter-spacing:0 !important;text-transform:none !important;font-size:14px !important}
+.stat b{font-size:26px !important;font-weight:700 !important}
+.btn{border-radius:16px !important;box-shadow:none !important}
+.counter button{background:var(--sec) !important;color:var(--brown) !important;border-radius:14px !important}
+.stats{background:var(--sep) !important}
 </style>
 </head>
 <body>
@@ -71,7 +84,7 @@ const fmt = n => Math.round(n).toLocaleString('uz-UZ') + " so'm";
 const today = () => new Date().toISOString().slice(0,10);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 const EMO = {p1:'🥩', p2:'🥩', p3:'🥩', p4:'🍗', p5:'🥟', p6:'🥟', p7:'🥟', p8:'🥬', p9:'🎃', p10:'🌰'};   // somsa turlari belgisi
-if (tg) { tg.setHeaderColor?.('#5C3A21'); tg.setBackgroundColor?.('#FFF7E8'); }
+if (tg) { tg.setHeaderColor?.('#0098EA'); tg.setBackgroundColor?.('#F2F4F7'); }
 
 // ---------- Ma'lumotlar ----------
 // Boshlang'ich ma'lumot: foydalanuvchi ro'yxati bo'yicha (narxlar 0, keyin kiritiladi)
