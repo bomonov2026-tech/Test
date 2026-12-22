@@ -53,3 +53,15 @@ storage/        logs, tmp (ochiq emas)
 
 - Bot tokeni, DB paroli, `app.key` faqat `config/config.php` da. Ularni gitga qo'shmang.
 - Qiymatlar (retsept miqdorlari, narxlar, boshlang'ich qoldiq) tizimda hech qachon o'ylab topilmaydi — hammasi hisobchi tomonidan kiritiladi. Boshlang'ich ma'lumot: masalliqlar va mahsulotlar ro'yxati, qoldiq 0.
+
+## Yagona fayl (dist/somsa.php)
+
+Butun tizim bitta PHP faylda: `dist/somsa.php`. Uni `public_html/index.php` nomi bilan yuklang, sozlamalarni fayl boshidagi SOZLAMALAR bo'limida to'ldiring, so'ng:
+
+```bash
+php index.php doctor
+php index.php migrate
+php index.php admin --name="Ism Familiya"
+```
+
+Fayl manba fayllardan `php tools/build-single.php` buyrug'i bilan qayta yig'iladi. Qo'lda tahrirlamang.
