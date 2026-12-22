@@ -6021,6 +6021,18 @@ function somsa_doctor(): int
     } catch (\Throwable) {
         $dbOk = false;
     }
+    $tgOk = false;
+    $tgMsg = '';
+    if ($token !== '' && !str_contains($token, 'CHANGE_ME')) {
+        try {
+            $me = TelegramService::call('getMe', []);
+            $tgOk = is_array($me) && isset($me['username']);
+            $tgMsg = $tgOk ? '@' . $me['username'] : 'javob noto‘g‘ri';
+        } catch (\Throwable $e) {
+            $tgMsg = $e->getMessage();
+        }
+    }
+    $checks[] = ['bot tokeni Telegram tomonidan qabul qilinadi' . ($tgMsg !== '' ? ' (' . $tgMsg . ')' : ''), $tgOk];
     $checks[] = ['MySQL ulanishi', $dbOk];
     $checks[] = ['jadvallar yaratilgan (php index.php migrate)', $tables === 5];
     $checks[] = ['hisobchi (admin) mavjud', $admins > 0];
@@ -6265,7 +6277,12 @@ foreach (['logs', 'tmp'] as $dir) {
 ErrorHandler::register();
 
 if (PHP_SAPI === 'cli') {
-    exit(somsa_cli($GLOBALS['argv'] ?? []));
+    try {
+        exit(somsa_cli($GLOBALS['argv'] ?? []));
+    } catch (\Throwable $e) {
+        fwrite(STDERR, 'XATO: ' . $e->getMessage() . "\n");
+        exit(1);
+    }
 }
 somsa_web();
 
