@@ -6,99 +6,122 @@
 <title>Somsaxona</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-/* Tandir palitrasi: jigarrang, oltin, krem */
-:root{
-  --bg:#FFFFFF;
-  --sec:#F2F4F7;
-  --text:#0D1421;
-  --hint:#7A8699;
-  --brown:#0098EA;
-  --gold:#0098EA;
-  --link:#0098EA;
-  --btn:#0098EA;
-  --btn-text:#FFFFFF;
-  --sep:rgba(13,20,33,.07);
-  --green:#1DB954; --red:#FF3B30;
-}
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;background:var(--sec);color:var(--text);padding-bottom:76px;min-height:100vh}
-header{position:sticky;top:0;background:var(--brown);color:var(--bg);padding:14px 16px;font-size:18px;font-weight:700;letter-spacing:.2px;border-bottom:3px solid var(--gold);z-index:5;text-align:center}
-main{padding:12px}
-.section{background:var(--bg);border-radius:16px;margin-bottom:12px;overflow:hidden;box-shadow:0 1px 3px rgba(92,58,33,.08)}
-.section-title{font-size:13px;color:var(--brown);text-transform:uppercase;padding:14px 16px 6px;letter-spacing:.4px;font-weight:700}
-.row{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-top:1px solid var(--sep);gap:10px}
-.row:first-child{border-top:none}
-.row .sub{font-size:13px;color:var(--hint)}
-.col{flex-direction:column;align-items:stretch;gap:6px}
-.between{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--sep)}
-.stat{background:var(--bg);padding:14px 16px}
-.stat b{display:block;font-size:20px;margin-top:4px;color:var(--brown)}
-.stat span{font-size:13px;color:var(--hint)}
-.pos{color:var(--green)} .neg{color:var(--red)}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px}
-.tile{background:var(--bg);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;border:1px solid var(--sep);box-shadow:0 2px 0 var(--gold)}
-.tile .name{font-weight:700;color:var(--brown);font-size:16px}
-.tile .price{font-size:13px;color:var(--hint)}
-.tile .margin{font-size:12px;color:var(--hint)}
-.counter{display:flex;align-items:center;justify-content:space-between}
-.counter button{width:38px;height:38px;border-radius:50%;border:none;background:var(--brown);color:var(--gold);font-size:22px;font-weight:700;cursor:pointer}
-.counter button:active{transform:scale(.92)}
-.counter output{font-size:18px;font-weight:600;min-width:28px;text-align:center}
-input,select{width:100%;padding:11px 12px;border:none;border-radius:10px;background:var(--sec);color:var(--text);font-size:16px;outline:none;min-width:0}
-.form{padding:12px 16px;display:grid;gap:10px}
-.btn{width:100%;padding:13px;border:none;border-radius:12px;background:var(--brown);color:var(--gold);font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 3px 0 #3B2414}
-.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #3B2414}
-.tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--brown);border-top:3px solid var(--gold);padding-bottom:env(safe-area-inset-bottom)}
-.tabs button{flex:1;background:none;border:none;padding:8px 0;color:rgba(255,247,232,.7);font-size:11px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
-.tabs button .ic{font-size:20px}
-.tabs button.active{color:var(--gold);font-weight:700}
-.empty{text-align:center;color:var(--hint);padding:20px;font-size:14px}
-.del{background:none;border:none;color:var(--red);font-size:14px;cursor:pointer;margin-left:6px}
-.tile-summary{margin:0 12px}
+:root{--blue:#0A5FD6;--blue2:#0B4DB0;--ink:#0B1F3A;--muted:#5A6B82;--mute2:#8A97A8;--bg:#EEF4FC;--card:#fff;--green:#1A8F4C;--greenbg:#E6F6EC;--red:#C62828;--redbg:#FDECEC;--line:#EEF2F7}
+body{font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:100px;min-height:100vh;max-width:520px;margin:0 auto}
 
-/* Wallet uslubi: gradient sarlavha, yumaloq kartalar, katta raqamlar */
-header{background:linear-gradient(135deg,#00B2FF 0%,#0064D6 100%) !important;color:#FFFFFF !important;border-bottom:none !important;letter-spacing:.2px}
-.tabs{background:#FFFFFF !important;border-top:1px solid var(--sep) !important}
-.tabs button{color:#7A8699 !important}
-.tabs button.active{color:var(--brown) !important}
-.section{border-radius:20px !important;box-shadow:none !important}
-.tile{border-radius:20px !important;box-shadow:none !important;border:none !important}
-.section-title{color:var(--hint) !important;font-weight:600 !important;letter-spacing:0 !important;text-transform:none !important;font-size:14px !important}
-.stat b{font-size:26px !important;font-weight:700 !important}
-.btn{border-radius:16px !important;box-shadow:none !important}
-.counter button{background:var(--sec) !important;color:var(--brown) !important;border-radius:14px !important}
-.stats{background:var(--sep) !important}
+/* Sarlavha */
+.top{background:linear-gradient(160deg,var(--blue) 0%,var(--blue2) 100%);color:#fff;padding:16px 18px 0;border-radius:0 0 28px 28px;position:relative}
+.top.simple{padding-bottom:18px}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px}
+.topbar h1{font-size:19px;font-weight:700}
+.topbar small{display:block;opacity:.85;font-size:12px;font-weight:400}
+.dot{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer}
+.hero{height:44px}
+.profile{background:#fff;color:var(--ink);border-radius:22px;padding:14px;display:flex;gap:12px;align-items:center;margin-bottom:-38px;box-shadow:0 8px 24px rgba(10,95,214,.18);position:relative;z-index:2}
+.avatar{width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,#FFD66B,#F39C12);display:flex;align-items:center;justify-content:center;font-size:30px;flex-shrink:0}
+.profile b{font-size:17px;display:block}
+.profile .role{font-size:13px;color:var(--muted)}
+.badge{display:inline-block;background:var(--greenbg);color:var(--green);font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;margin-top:4px}
+.date{margin-left:auto;background:#F1F6FD;border-radius:12px;padding:8px 10px;font-size:12px;font-weight:600;color:var(--blue);white-space:nowrap}
+.back{cursor:pointer;font-size:26px;line-height:1;padding-right:4px}
+
+/* Asosiy */
+main{padding:52px 14px 0}
+main.plain{padding-top:14px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.kpi{background:#fff;border-radius:18px;padding:12px;box-shadow:0 2px 10px rgba(10,60,140,.06)}
+.kpi .ico{font-size:24px}
+.kpi .v{font-size:18px;font-weight:700;margin-top:6px;white-space:nowrap}
+.kpi .l{font-size:12px;color:var(--muted);margin-top:2px}
+.delta{display:inline-block;margin-top:7px;font-size:12px;font-weight:600;color:var(--green);background:var(--greenbg);padding:2px 8px;border-radius:999px}
+.delta.down{color:var(--red);background:var(--redbg)}
+.delta.flat{color:var(--mute2);background:#F1F3F7}
+.card{background:#fff;border-radius:20px;padding:14px;margin-bottom:10px;box-shadow:0 2px 10px rgba(10,60,140,.06)}
+.card h2{font-size:15px;font-weight:700;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px}
+.pill{background:var(--blue);color:#fff;font-size:12px;padding:5px 12px;border-radius:999px;font-weight:600;cursor:pointer;white-space:nowrap}
+.pill.soft{background:#EEF4FC;color:var(--blue)}
+.legend{font-size:12px;color:var(--muted);display:flex;gap:12px;justify-content:flex-end;margin-bottom:4px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
+.prod{background:linear-gradient(135deg,#E8F1FF,#DCEBFF);border-radius:20px;padding:14px;margin-bottom:10px}
+.prod h2{font-size:15px;font-weight:700;margin-bottom:10px}
+.cols{display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center}
+.cols>div+div{border-left:1px solid rgba(10,95,214,.15)}
+.big{font-size:19px;font-weight:700;margin-top:4px}
+.sm{font-size:12px;color:var(--muted)}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.row:first-of-type{border-top:none}
+.row .amt{margin-left:auto;font-weight:600;white-space:nowrap}
+.row .t{color:var(--mute2);font-size:12px;min-width:38px;text-align:right}
+.cta{background:var(--blue);color:#fff;border:none;border-radius:18px;width:100%;padding:16px;font-size:16px;font-weight:700;margin:4px 0 10px;box-shadow:0 8px 20px rgba(10,95,214,.3);cursor:pointer}
+
+/* Forma va ro'yxat */
+.form{padding:12px 14px;display:grid;gap:10px}
+input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:#F7FAFE;color:var(--ink);font-size:16px;outline:none;min-width:0}
+.btn{width:100%;padding:13px;border:none;border-radius:14px;background:var(--blue);color:#fff;font-size:15px;font-weight:700;cursor:pointer}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.empty{text-align:center;color:var(--mute2);padding:18px;font-size:14px}
+.del{background:none;border:none;color:var(--red);font-size:15px;cursor:pointer;margin-left:8px}
+.qty{min-width:44px;text-align:center;border-radius:999px;background:#EEF4FC;color:var(--blue);font-weight:700;padding:4px 8px;font-size:13px}
+.qty.low{background:var(--redbg);color:var(--red)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#F7FAFE;border-radius:16px;padding:12px}
+.stat span{font-size:12px;color:var(--muted)}
+.stat b{display:block;font-size:18px;margin-top:3px}
+.pos{color:var(--green)} .neg{color:var(--red)}
+
+/* Sotuv ro'yxati */
+.prow{display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:12px 14px;margin-bottom:10px;box-shadow:0 2px 10px rgba(10,60,140,.06)}
+.pico{width:46px;height:46px;border-radius:14px;background:#EEF4FC;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0}
+.pinfo{flex:1;min-width:0}
+.pinfo b{display:block;font-size:15px}
+.pinfo span{font-size:12px;color:var(--muted)}
+.counter{display:flex;align-items:center;gap:8px}
+.counter button{width:36px;height:36px;border-radius:50%;border:none;background:var(--blue);color:#fff;font-size:20px;font-weight:700;cursor:pointer}
+.counter output{min-width:26px;text-align:center;font-weight:700;font-size:16px}
+
+/* Pastki menyu */
+.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;background:#fff;display:flex;padding:8px 0 calc(12px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;box-shadow:0 -6px 20px rgba(10,60,140,.08);z-index:10}
+.tabs button{flex:1;background:none;border:none;text-align:center;font-size:11px;color:var(--mute2);cursor:pointer;font-family:inherit}
+.tabs button span{display:block;font-size:20px;margin-bottom:2px}
+.tabs button.on{color:var(--blue);font-weight:700}
 </style>
 </head>
 <body>
-<header id="title">Somsaxona</header>
 <main id="app"></main>
 <nav class="tabs" id="tabs"></nav>
 
 <script>
 const tg = window.Telegram?.WebApp;
-if (tg) { tg.ready(); tg.expand(); }
+if (tg){ tg.ready(); tg.expand(); tg.setHeaderColor?.('#0A5FD6'); tg.setBackgroundColor?.('#EEF4FC'); }
 
-const fmt = n => Math.round(n).toLocaleString('uz-UZ') + " so'm";
-const today = () => new Date().toISOString().slice(0,10);
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
-const EMO = {p1:'🥩', p2:'🥩', p3:'🥩', p4:'🍗', p5:'🥟', p6:'🥟', p7:'🥟', p8:'🥬', p9:'🎃', p10:'🌰'};   // somsa turlari belgisi
-if (tg) { tg.setHeaderColor?.('#0098EA'); tg.setBackgroundColor?.('#F2F4F7'); }
+/* ---------- Yordamchi funksiyalar ---------- */
+const fmt  = n => Math.round(n || 0).toLocaleString('uz-UZ') + " so'm";
+const numf = n => Math.round(n || 0).toLocaleString('uz-UZ');
+const uid  = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+// Mahalliy sana (YYYY-MM-DD), offset = necha kun oldin
+const todayStr = (off = 0) => {
+  const d = new Date(); d.setDate(d.getDate() - off);
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+};
+const dmy = s => s.split('-').reverse().join('.');
+const dm  = s => s.slice(8) + '.' + s.slice(5,7);
+const fmtM = v => v >= 1e6 ? (v/1e6).toFixed(1).replace('.0','') + 'M' : v >= 1e3 ? Math.round(v/1e3) + 'K' : String(Math.round(v));
+const pct = (a, b) => b ? Math.round((a - b) / b * 100) : null;
+const deltaHTML = p => p === null ? '<span class="delta flat">—</span>'
+  : p >= 0 ? `<span class="delta">↑ +${p}%</span>` : `<span class="delta down">↓ ${p}%</span>`;
+const EMO = {p1:'🥩', p2:'🥩', p3:'🥩', p4:'🍗', p5:'🥟', p6:'🥟', p7:'🥟', p8:'🥬', p9:'🎃', p10:'🌰'};
+const UNIT_IN = {kg:'g', litr:'ml', dona:'dona'};
+const toBase  = (amt, unit) => unit === 'dona' ? amt : amt / 1000;
+const fmtAmt  = (q, unit) => unit === 'dona' ? `${+q.toFixed(2)} dona` : `${Math.round(q*1000)} ${UNIT_IN[unit]}`;
 
-// ---------- Ma'lumotlar ----------
-// Boshlang'ich ma'lumot: foydalanuvchi ro'yxati bo'yicha (narxlar 0, keyin kiritiladi)
+/* ---------- Boshlang'ich ma'lumot ---------- */
 const DEFAULT_PRODUCTS = [
-  {id:'p1',  name:'Mol kotta',    price:0},
-  {id:'p2',  name:"Qo'y kotta",   price:0},
-  {id:'p3',  name:'Ot kotta',     price:0},
-  {id:'p4',  name:'Tovuq kotta',  price:0},
-  {id:'p5',  name:"Mol jo'p",     price:0},
-  {id:'p6',  name:"Qo'y jo'p",    price:0},
-  {id:'p7',  name:"Ot jo'p",      price:0},
-  {id:'p8',  name:"Ko'k jo'p",    price:0},
-  {id:'p9',  name:"Qovoq jo'p",   price:0},
-  {id:'p10', name:'Kunjut sedana', price:0},
+  {id:'p1',  name:'Mol kotta',     price:0}, {id:'p2',  name:"Qo'y kotta",  price:0},
+  {id:'p3',  name:'Ot kotta',      price:0}, {id:'p4',  name:'Tovuq kotta', price:0},
+  {id:'p5',  name:"Mol jo'p",      price:0}, {id:'p6',  name:"Qo'y jo'p",   price:0},
+  {id:'p7',  name:"Ot jo'p",       price:0}, {id:'p8',  name:"Ko'k jo'p",   price:0},
+  {id:'p9',  name:"Qovoq jo'p",    price:0}, {id:'p10', name:'Kunjut sedana', price:0},
 ];
 const DEFAULT_INGREDIENTS = ["Mol go'shti","Qo'y go'shti","Tovuq go'shti","Ot go'shti",
   "Salo yog'","Mol yog'","Un","Piyoz","Kartoshka","Ko'kat","Qovoq","Tuxum"]
@@ -106,53 +129,59 @@ const DEFAULT_INGREDIENTS = ["Mol go'shti","Qo'y go'shti","Tovuq go'shti","Ot go
 
 const KEY = 'somsaxona_v2';
 let db = JSON.parse(localStorage.getItem(KEY) || 'null') || {
+  owner: 'Abdulaziz',
   products: DEFAULT_PRODUCTS.map(p => ({...p})),
-  sales: [], expenses: [], ingredients: DEFAULT_INGREDIENTS.map(i => ({...i})),
-  recipes: {}   // { productId: [ {iid, qty} ] }  qty — asosiy birlikda (kg / litr / dona)
+  sales: [], expenses: [],
+  ingredients: DEFAULT_INGREDIENTS.map(i => ({...i})),
+  recipes: {}
 };
-// Eski versiya bilan moslik
+db.owner = db.owner || 'Abdulaziz';
 db.recipes = db.recipes || {};
 db.ingredients.forEach(i => { if (i.unitPrice == null) i.unitPrice = i.qty ? (i.price||0) / i.qty : 0; });
 const save = () => localStorage.setItem(KEY, JSON.stringify(db));
 
-// ---------- Birlik va tannarx ----------
-// Retseptda g / ml / dona kiritiladi, saqlashda kg / litr / dona ga aylanadi
-const UNIT_IN = {kg:'g', litr:'ml', dona:'dona'};
-const toBase  = (amt, unit) => unit === 'dona' ? amt : amt / 1000;
-const fmtAmt  = (q, unit) => unit === 'dona' ? `${+q.toFixed(2)} dona`
-                           : `${Math.round(q*1000)} ${UNIT_IN[unit]}`;
-
-// Bir dona somsaning tannarxi = Σ (retsept miqdori × masalliq o'rtacha narxi)
+/* ---------- Tannarx va hisob-kitob ---------- */
 function productCost(pid){
   return (db.recipes[pid] || []).reduce((a, r) => {
     const ing = db.ingredients.find(i => i.id === r.iid);
     return a + (ing ? r.qty * (ing.unitPrice || 0) : 0);
   }, 0);
 }
-// Sotuv bo'yicha tushum va tannarx (tannarx sotuv paytidagi snapshot)
 const revOf  = arr => arr.reduce((a,s) => a + s.qty * s.price, 0);
 const cogsOf = arr => arr.reduce((a,s) => a + s.qty * (s.cost || 0), 0);
-// Masalliq kirimi tannarxda hisobga olinadi, shuning uchun u "boshqa xarajat" emas
+// Masalliq xaridi tannarxda hisobga olinadi, shuning uchun "boshqa xarajat" emas
 const otherExpOf = arr => arr.filter(e => e.cat !== 'Masalliq').reduce((a,b) => a + b.amount, 0);
 
+function dayStats(d){
+  const s = db.sales.filter(x => x.date === d);
+  const e = db.expenses.filter(x => x.date === d);
+  const sold = s.reduce((a,b) => a + b.qty, 0);
+  const rev = revOf(s), cogs = cogsOf(s), exp = otherExpOf(e);
+  const meat = s.reduce((a,x) => a + (db.recipes[x.pid] || []).reduce((b,r) => {
+    const ing = db.ingredients.find(i => i.id === r.iid);
+    return b + (ing && /go'sht/i.test(ing.name) ? r.qty * x.qty : 0);
+  }, 0), 0);
+  return {sold, rev, cogs, exp, meat, profit: rev - cogs - exp};
+}
+
+/* ---------- Holat ---------- */
 let tab = 'home';
 let cart = {};
 let mainHandler = null;
+let reportExpCat = 'Gaz / elektr';
 
 const tabsDef = [
-  {id:'home',    icon:'🏠', label:'Bosh'},
-  {id:'sale',    icon:'🥟', label:'Sotuv'},
-  {id:'expense', icon:'💸', label:'Xarajat'},
-  {id:'stock',   icon:'📦', label:'Masalliq'},
-  {id:'report',  icon:'📊', label:'Hisobot'},
+  {id:'home',     icon:'🏠', label:'Bosh sahifa'},
+  {id:'report',   icon:'📊', label:'Hisobotlar'},
+  {id:'stock',    icon:'📦', label:'Ombor'},
+  {id:'settings', icon:'⚙️', label:'Sozlamalar'},
 ];
 
 function renderTabs(){
+  const active = tab === 'sale' ? 'home' : tab;
   document.getElementById('tabs').innerHTML = tabsDef.map(t =>
-    `<button class="${t.id===tab?'active':''}" onclick="go('${t.id}')"><span class="ic">${t.icon}</span>${t.label}</button>`
-  ).join('');
+    `<button class="${t.id===active?'on':''}" onclick="go('${t.id}')"><span>${t.icon}</span>${t.label}</button>`).join('');
 }
-
 function go(t){
   tab = t; cart = {};
   if (tg) tg.HapticFeedback?.selectionChanged();
@@ -171,39 +200,99 @@ function setMain(text, handler){
   } else tg.MainButton.hide();
 }
 
+/* ---------- Grafik ---------- */
+function chartSVG(){
+  const days = [...Array(7)].map((_,i) => todayStr(6-i));
+  const st = days.map(dayStats);
+  const revs = st.map(s => s.rev), prs = st.map(s => Math.max(0, s.profit));
+  const max = Math.max(1, ...revs);
+  const X = i => 40 + i*(280/6), Y = v => 130 - (v/max)*120;
+  const pts = arr => arr.map((v,i) => `${X(i)},${Y(v)}`).join(' ');
+  const area = `M${X(0)},${Y(revs[0])} ` + revs.map((v,i) => `L${X(i)},${Y(v)}`).join(' ') + ` L${X(6)},130 L${X(0)},130Z`;
+  const grid = [0,1,2,3,4].map(k => {
+    const y = 130 - k*30, v = max*k/4;
+    return `<line x1="40" y1="${y}" x2="320" y2="${y}" stroke="#E6EEF8"/><text x="0" y="${y+4}" font-size="10" fill="#8A97A8">${fmtM(v)}</text>`;
+  }).join('');
+  const lbl = days.map((d,i) => `<text x="${X(i)}" y="152" font-size="10" fill="#8A97A8" text-anchor="middle">${dm(d)}</text>`).join('');
+  const dots = (arr,c) => arr.map((v,i) => `<circle cx="${X(i)}" cy="${Y(v)}" r="4" fill="${c}"/>`).join('');
+  const bubble = (x,y,t,c) => `<rect x="${x-30}" y="${y}" width="60" height="20" rx="10" fill="${c}"/><text x="${x}" y="${y+14}" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">${t}</text>`;
+  return `<svg viewBox="0 0 330 160" width="100%">${grid}
+    <path d="${area}" fill="#0A5FD6" opacity=".08"/>
+    <polyline points="${pts(revs)}" fill="none" stroke="#0A5FD6" stroke-width="3" stroke-linejoin="round"/>
+    <polyline points="${pts(prs)}" fill="none" stroke="#4DA3FF" stroke-width="3" stroke-linejoin="round"/>
+    ${dots(revs,'#0A5FD6')}${dots(prs,'#4DA3FF')}${lbl}
+    ${bubble(296, Math.max(0, Y(revs[6])-28), fmtM(revs[6]), '#0A5FD6')}
+    ${bubble(296, Math.min(120, Y(prs[6])+8), fmtM(prs[6]), '#4DA3FF')}
+  </svg>`;
+}
+
+/* ---------- So'nggi operatsiyalar ---------- */
+function opsHTML(){
+  const items = [
+    ...db.sales.map(s => ({t:s.t||0, ico:'🧺', name:'Savdo', amt:`+${numf(s.qty*s.price)}`, cls:'pos'})),
+    ...db.expenses.map(e => e.cat === 'Masalliq'
+      ? {t:e.t||0, ico:'📦', name:'Ombor', amt:`${e.note||''}`, cls:''}
+      : {t:e.t||0, ico:'💸', name:e.cat, amt:`-${numf(e.amount)}`, cls:'neg'}),
+  ].sort((a,b) => b.t - a.t).slice(0,4);
+  if (!items.length) return `<div class="empty">Hozircha operatsiya yo'q</div>`;
+  return items.map(i => `<div class="row"><span>${i.ico}</span><span>${i.name}</span>
+    <span class="amt ${i.cls}">${i.amt}</span><span class="t">${i.t ? new Date(i.t).toTimeString().slice(0,5) : ''}</span></div>`).join('');
+}
+
+/* ---------- Ekranlar ---------- */
 const screens = {
   home(){
     setMain(null);
-    const s = db.sales.filter(x => x.date === today());
-    const e = db.expenses.filter(x => x.date === today());
-    const sold = s.reduce((a,b) => a + b.qty, 0);
-    const rev  = revOf(s);
-    const cogs = cogsOf(s);
-    const exp  = otherExpOf(e);
-    const profit = rev - cogs - exp;
-    const low = db.ingredients.filter(i => i.min > 0 && i.qty <= i.min);
+    const today = dayStats(todayStr()), yest = dayStats(todayStr(1));
+    const low = db.ingredients.filter(i => i.min > 0 && i.qty <= i.min).length;
     return `
-    <div class="section">
-      <div class="section-title">Bugun, ${today()}</div>
-      <div class="stats">
-        <div class="stat"><span>Sotilgan</span><b>${sold} ta</b></div>
-        <div class="stat"><span>Tushum</span><b>${fmt(rev)}</b></div>
-        <div class="stat"><span>Tannarx</span><b>${fmt(cogs)}</b></div>
-        <div class="stat"><span>Boshqa xarajat</span><b>${fmt(exp)}</b></div>
-        <div class="stat" style="grid-column:span 2"><span>Sof foyda</span><b class="${profit>=0?'pos':'neg'}">${fmt(profit)}</b></div>
+    <div class="top">
+      <div class="topbar">
+        <div><h1>${db.owner}</h1><small>Hisob-kitob va nazorat</small></div>
+        <div class="dot" onclick="go('settings')">⋮</div>
       </div>
+      <div class="profile">
+        <div class="avatar">👨‍🍳</div>
+        <div><b>${db.owner} <span style="color:var(--blue)">✔</span></b>
+          <div class="role">Somsa Hisob</div><span class="badge">● Faol</span></div>
+        <div class="date">📅 ${dmy(todayStr())} ▾</div>
+      </div>
+      <div class="hero"></div>
     </div>
-    <div class="section">
-      <div class="section-title">Tezkor amallar</div>
-      <div class="row" onclick="go('sale')"><span>🥟 Sotuv kiritish</span><span class="sub">›</span></div>
-      <div class="row" onclick="go('expense')"><span>💸 Xarajat qo'shish</span><span class="sub">›</span></div>
-      <div class="row" onclick="go('stock')"><span>📦 Masalliq va retsept</span><span class="sub">›</span></div>
-    </div>
-    ${low.length ? `
-    <div class="section">
-      <div class="section-title">⚠️ Kam qolgan</div>
-      ${low.map(i => `<div class="row"><span>${i.name}</span><span class="neg">${+i.qty.toFixed(2)} ${i.unit}</span></div>`).join('')}
-    </div>` : ''}`;
+    <main>
+      <div class="kpis">
+        <div class="kpi"><div class="ico">🥩</div><div class="v">${+today.meat.toFixed(2)} kg</div>
+          <div class="l">Go'sht sarflandi</div>${deltaHTML(pct(today.meat, yest.meat))}</div>
+        <div class="kpi"><div class="ico">🥟</div><div class="v">${today.sold} dona</div>
+          <div class="l">Somsa tayyorlandi</div>${deltaHTML(pct(today.sold, yest.sold))}</div>
+        <div class="kpi"><div class="ico">🪙</div><div class="v">${fmt(today.rev)}</div>
+          <div class="l">Bugungi savdo</div>${deltaHTML(pct(today.rev, yest.rev))}</div>
+        <div class="kpi"><div class="ico">📈</div><div class="v">${fmt(today.profit)}</div>
+          <div class="l">Foyda (taxminan)</div>${deltaHTML(pct(today.profit, yest.profit))}</div>
+      </div>
+
+      <div class="card">
+        <h2>📊 Savdo dinamikasi <span class="pill" onclick="go('report')">7 kun ▾</span></h2>
+        <div class="legend"><span><i style="background:#0A5FD6"></i>Savdo</span><span><i style="background:#4DA3FF"></i>Foyda</span></div>
+        ${chartSVG()}
+      </div>
+
+      <div class="prod">
+        <h2>👨‍🍳 Bugungi ishlab chiqarish</h2>
+        <div class="cols">
+          <div onclick="go('sale')" style="cursor:pointer"><div style="font-size:26px">🥟</div><div class="big">${today.sold} dona</div><div class="sm">Somsa (sotuv)</div></div>
+          <div><div style="font-size:26px">🥩</div><div class="big">${+today.meat.toFixed(2)} kg</div><div class="sm">Go'sht</div></div>
+          <div><div style="font-size:26px">🧂</div><div class="big">${low ? 'Kam: '+low : "To'liq"}</div><div class="sm">Masalliqlar</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🕘 So'nggi operatsiyalar <span class="pill soft" onclick="go('report')">Barchasi →</span></h2>
+        ${opsHTML()}
+      </div>
+
+      <button class="cta" onclick="shareReport()">📤 Kunlik hisobotni yuborish</button>
+    </main>`;
   },
 
   sale(){
@@ -211,166 +300,166 @@ const screens = {
     const count = Object.values(cart).reduce((a,b) => a+b, 0);
     setMain(count ? `Saqlash · ${count} ta · ${fmt(total)}` : null, saveSale);
     return `
-    <div class="section-title">Somsa turlari</div>
-    <div class="grid">
+    <div class="top simple">
+      <div class="topbar"><span class="back" onclick="go('home')">‹</span>
+        <div style="flex:1"><h1>Sotuv kiritish</h1><small>Somsa sonini tanlang</small></div></div>
+    </div>
+    <main class="plain">
       ${db.products.map(p => {
-        const cost = productCost(p.id);
-        const has = (db.recipes[p.id]||[]).length > 0;
-        return `
-        <div class="tile">
-          <div>
-            <div class="name">${EMO[p.id]||'🥟'} ${p.name}</div>
-            <div class="price">${fmt(p.price)} / dona</div>
-            <div class="margin">${has ? `tannarx ${fmt(cost)} · foyda ${fmt(p.price-cost)}` : 'retsept yo\'q'}</div>
-          </div>
+        const q = cart[p.id] || 0, cost = productCost(p.id), has = (db.recipes[p.id]||[]).length > 0;
+        return `<div class="prow">
+          <div class="pico">${EMO[p.id]||'🥟'}</div>
+          <div class="pinfo"><b>${p.name}</b>
+            <span>${fmt(p.price)} · ${has ? 'foyda ' + fmt(p.price - cost) : "retsept yo'q"}</span></div>
           <div class="counter">
             <button onclick="chg('${p.id}',-1)">−</button>
-            <output>${cart[p.id]||0}</output>
+            <output>${q}</output>
             <button onclick="chg('${p.id}',1)">+</button>
           </div>
         </div>`;}).join('')}
-    </div>
-    ${count
-      ? `<div class="section tile-summary"><div class="row"><span>Jami</span><b>${fmt(total)}</b></div></div>`
-      : `<div class="empty">Somsa sonini tanlang</div>`}`;
-  },
-
-  expense(){
-    setMain(null);
-    const list = db.expenses.filter(x => x.date === today()).reverse();
-    return `
-    <div class="section">
-      <div class="section-title">Yangi xarajat</div>
-      <div class="form">
-        <select id="ec">
-          <option>Gaz / elektr</option><option>Ijara</option>
-          <option>Ish haqi</option><option>Transport</option><option>Boshqa</option>
-        </select>
-        <input id="ea" type="number" inputmode="numeric" placeholder="Summa, so'm">
-        <input id="en" placeholder="Izoh (ixtiyoriy)">
-        <button class="btn" onclick="addExpense()">Qo'shish</button>
-      </div>
-    </div>
-    <div class="section">
-      <div class="section-title">Bugungi xarajatlar</div>
-      ${list.length ? list.map(x => `
-        <div class="row">
-          <div><div>${x.cat}</div><div class="sub">${x.note||''}</div></div>
-          <div><b>${fmt(x.amount)}</b><button class="del" onclick="delExpense('${x.id}')">✕</button></div>
-        </div>`).join('')
-        : `<div class="empty">Hozircha xarajat yo'q</div>`}
-    </div>`;
-  },
-
-  stock(){
-    setMain(null);
-    const firstUnit = db.ingredients[0] ? UNIT_IN[db.ingredients[0].unit] : 'g';
-    return `
-    <div class="section">
-      <div class="section-title">Masalliq kirimi</div>
-      <div class="form">
-        <input id="in" placeholder="Nomi (masalan: Go'sht)">
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
-          <input id="iq" type="number" inputmode="decimal" placeholder="Miqdor">
-          <select id="iu"><option>kg</option><option>dona</option><option>litr</option></select>
-          <input id="ip" type="number" inputmode="numeric" placeholder="Jami narx">
-        </div>
-        <button class="btn" onclick="addIngredient()">Kirim qilish</button>
-      </div>
-    </div>
-
-    <div class="section">
-      <div class="section-title">Somsa narxi (so'm / dona)</div>
-      ${db.products.map(p => `
-        <div class="row">
-          <span>${EMO[p.id]||'🥟'} ${p.name}</span>
-          <input type="number" inputmode="numeric" value="${p.price}" style="width:130px" onchange="setPrice('${p.id}',this.value)">
-        </div>`).join('')}
-    </div>
-    <div class="section">
-      <div class="section-title">Qoldiq</div>
-      ${db.ingredients.length ? db.ingredients.map(i => `
-        <div class="row">
-          <div><div>${i.name}</div><div class="sub">${fmt(i.unitPrice||0)} / ${i.unit}</div></div>
-          <div class="${i.qty<=i.min?'neg':''}"><b>${+i.qty.toFixed(2)} ${i.unit}</b><button class="del" onclick="delIng('${i.id}')">✕</button></div>
-        </div>`).join('')
-        : `<div class="empty">Masalliq qo'shilmagan</div>`}
-    </div>
-
-    <div class="section">
-      <div class="section-title">Retsept (1 dona uchun)</div>
-      ${db.ingredients.length ? `
-      <div class="form">
-        <select id="rp">${db.products.map(p => `<option value="${p.id}">${p.name}</option>`).join('')}</select>
-        <select id="ri" onchange="unitHint()">${db.ingredients.map(i => `<option value="${i.id}">${i.name} (${i.unit})</option>`).join('')}</select>
-        <div style="display:flex;gap:8px;align-items:center">
-          <input id="ra" type="number" inputmode="decimal" placeholder="Miqdor">
-          <span id="ru" class="sub" style="white-space:nowrap">${firstUnit}</span>
-        </div>
-        <button class="btn" onclick="addRecipe()">Retseptga qo'shish</button>
-      </div>` : `<div class="empty">Avval masalliq kirim qiling</div>`}
-      ${db.products.map(p => {
-        const rs = db.recipes[p.id] || [];
-        const cost = productCost(p.id);
-        const margin = p.price - cost;
-        return `
-        <div class="row col">
-          <div class="between"><b>${p.name}</b>
-            <span class="sub">tannarx <b>${fmt(cost)}</b> · foyda <b class="${margin>=0?'pos':'neg'}">${fmt(margin)}</b></span>
-          </div>
-          ${rs.length ? rs.map(r => {
-            const ing = db.ingredients.find(i => i.id === r.iid);
-            if (!ing) return '';
-            return `<div class="between sub">
-              <span>${ing.name}: ${fmtAmt(r.qty, ing.unit)}</span>
-              <span>${fmt(r.qty*(ing.unitPrice||0))} <button class="del" onclick="delRecipe('${p.id}','${r.iid}')">✕</button></span>
-            </div>`;}).join('')
-          : `<div class="sub">Retsept kiritilmagan</div>`}
-        </div>`;}).join('')}
-    </div>`;
+    </main>`;
   },
 
   report(){
     setMain(null);
-    const days = [...Array(7)].map((_,i) => new Date(Date.now() - i*864e5).toISOString().slice(0,10));
+    const days = [...Array(7)].map((_,i) => todayStr(i));
     const sales = db.sales.filter(s => days.includes(s.date));
     const exps  = db.expenses.filter(e => days.includes(e.date));
-    const rev  = revOf(sales);
-    const cogs = cogsOf(sales);
-    const exp  = otherExpOf(exps);
+    const rev = revOf(sales), cogs = cogsOf(sales), exp = otherExpOf(exps);
     const rows = db.products.map(p => {
       const ps = sales.filter(s => s.pid === p.id);
-      const q  = ps.reduce((a,b) => a + b.qty, 0);
+      const q = ps.reduce((a,b) => a + b.qty, 0);
       const pr = ps.reduce((a,b) => a + b.qty * (b.price - (b.cost||0)), 0);
-      return `<div class="row"><span>${p.name}</span><span>${q} ta · ${fmt(revOf(ps))}<br><span class="sub">foyda ${fmt(pr)}</span></span></div>`;
+      return `<div class="row"><span>${EMO[p.id]||'🥟'}</span><span>${p.name}</span>
+        <span class="amt">${q} ta</span><span class="t" style="min-width:auto;color:${pr>=0?'var(--green)':'var(--red)'}">${fmt(pr)}</span></div>`;
     }).join('');
+    const todayExp = db.expenses.filter(e => e.date === todayStr() && e.cat !== 'Masalliq');
     return `
-    <div class="section">
-      <div class="section-title">So'nggi 7 kun</div>
-      <div class="stats">
+    <div class="top simple"><div class="topbar"><div><h1>Hisobotlar</h1><small>So'nggi 7 kun</small></div></div></div>
+    <main class="plain">
+      <div class="card"><div class="stats">
         <div class="stat"><span>Tushum</span><b>${fmt(rev)}</b></div>
         <div class="stat"><span>Tannarx</span><b>${fmt(cogs)}</b></div>
         <div class="stat"><span>Boshqa xarajat</span><b>${fmt(exp)}</b></div>
         <div class="stat"><span>Sof foyda</span><b class="${rev-cogs-exp>=0?'pos':'neg'}">${fmt(rev-cogs-exp)}</b></div>
+      </div></div>
+
+      <div class="card"><h2>🔎 Turlar bo'yicha</h2>${rows}</div>
+
+      <div class="card"><h2>💸 Xarajat qo'shish</h2>
+        <div class="form" style="padding:0">
+          <select id="ec">
+            ${['Gaz / elektr','Ijara','Ish haqi','Transport','Boshqa'].map(c => `<option ${c===reportExpCat?'selected':''}>${c}</option>`).join('')}
+          </select>
+          <input id="ea" type="number" inputmode="numeric" placeholder="Summa, so'm">
+          <input id="en" placeholder="Izoh (ixtiyoriy)">
+          <button class="btn" onclick="addExpense()">Qo'shish</button>
+        </div>
+        <div style="margin-top:10px">
+          ${todayExp.length ? todayExp.slice().reverse().map(x => `<div class="row">
+            <span>${x.cat}</span><span class="sm" style="color:var(--muted)">${x.note||''}</span>
+            <span class="amt neg">${fmt(x.amount)}</span><button class="del" onclick="delExpense('${x.id}')">✕</button></div>`).join('')
+          : `<div class="empty">Bugun xarajat yo'q</div>`}
+        </div>
       </div>
-    </div>
-    <div class="section"><div class="section-title">Turlar bo'yicha</div>${rows}</div>`;
-  }
+    </main>`;
+  },
+
+  stock(){
+    setMain(null);
+    return `
+    <div class="top simple"><div class="topbar"><div><h1>Ombor</h1><small>Masalliq kirimi va qoldiq</small></div></div></div>
+    <main class="plain">
+      <div class="card"><h2>📥 Kirim qilish</h2>
+        <div class="form" style="padding:0">
+          <input id="in" placeholder="Nomi (masalan: Un)">
+          <div class="grid3">
+            <input id="iq" type="number" inputmode="decimal" placeholder="Miqdor">
+            <select id="iu"><option>kg</option><option>dona</option><option>litr</option></select>
+            <input id="ip" type="number" inputmode="numeric" placeholder="Jami narx">
+          </div>
+          <button class="btn" onclick="addIngredient()">Kirim qilish</button>
+        </div>
+      </div>
+
+      <div class="card"><h2>📦 Qoldiq</h2>
+        ${db.ingredients.length ? db.ingredients.map(i => {
+          const low = i.min > 0 && i.qty <= i.min;
+          return `<div class="row">
+            <span>${i.name}</span>
+            <span class="sm" style="color:var(--muted)">${fmt(i.unitPrice||0)} / ${i.unit}</span>
+            <span class="amt"><span class="qty ${low?'low':''}">${+i.qty.toFixed(2)} ${i.unit}</span></span>
+            <button class="del" onclick="delIng('${i.id}')">✕</button></div>`;}).join('')
+        : `<div class="empty">Masalliq qo'shilmagan</div>`}
+      </div>
+    </main>`;
+  },
+
+  settings(){
+    setMain(null);
+    const firstUnit = db.ingredients[0] ? UNIT_IN[db.ingredients[0].unit] : 'g';
+    return `
+    <div class="top simple"><div class="topbar"><div><h1>Sozlamalar</h1><small>Profil, narx va retsept</small></div></div></div>
+    <main class="plain">
+      <div class="card"><h2>👤 Profil</h2>
+        <div class="form" style="padding:0">
+          <input id="ow" value="${db.owner}" placeholder="Ism">
+          <button class="btn" onclick="saveOwner()">Saqlash</button>
+        </div>
+      </div>
+
+      <div class="card"><h2>🥟 Somsa narxi (so'm / dona)</h2>
+        ${db.products.map(p => `<div class="row">
+          <span>${EMO[p.id]||'🥟'}</span><span>${p.name}</span>
+          <input type="number" inputmode="numeric" value="${p.price}" style="width:120px;margin-left:auto" onchange="setPrice('${p.id}',this.value)">
+        </div>`).join('')}
+      </div>
+
+      <div class="card"><h2>🧾 Retsept (1 dona uchun)</h2>
+        ${db.ingredients.length ? `
+        <div class="form" style="padding:0">
+          <select id="rp">${db.products.map(p => `<option value="${p.id}">${p.name}</option>`).join('')}</select>
+          <select id="ri" onchange="unitHint()">${db.ingredients.map(i => `<option value="${i.id}">${i.name} (${i.unit})</option>`).join('')}</select>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input id="ra" type="number" inputmode="decimal" placeholder="Miqdor">
+            <span id="ru" class="sm" style="white-space:nowrap">${firstUnit}</span>
+          </div>
+          <button class="btn" onclick="addRecipe()">Retseptga qo'shish</button>
+        </div>` : `<div class="empty">Avval Ombor'ga masalliq kiriting</div>`}
+        <div style="margin-top:10px">
+        ${db.products.map(p => {
+          const rs = db.recipes[p.id] || [], cost = productCost(p.id), margin = p.price - cost;
+          return `<div class="row" style="flex-direction:column;align-items:stretch;gap:4px">
+            <div style="display:flex;justify-content:space-between"><b>${p.name}</b>
+              <span class="sm">tannarx <b>${fmt(cost)}</b> · foyda <b class="${margin>=0?'pos':'neg'}">${fmt(margin)}</b></span></div>
+            ${rs.length ? rs.map(r => {
+              const ing = db.ingredients.find(i => i.id === r.iid);
+              if (!ing) return '';
+              return `<div class="sm" style="display:flex;justify-content:space-between;color:var(--muted)">
+                <span>${ing.name}: ${fmtAmt(r.qty, ing.unit)}</span>
+                <span>${fmt(r.qty*(ing.unitPrice||0))} <button class="del" onclick="delRecipe('${p.id}','${r.iid}')">✕</button></span></div>`;
+            }).join('') : `<div class="sm">Retsept kiritilmagan</div>`}
+          </div>`;}).join('')}
+        </div>
+      </div>
+    </main>`;
+  },
 };
 
+/* ---------- Amallar ---------- */
 function chg(id, d){
   cart[id] = Math.max(0, (cart[id]||0) + d);
   if (tg) tg.HapticFeedback?.impactOccurred('light');
   render();
 }
 
-// Sotuv: somsa yoziladi, tannarx snapshot qilinadi, masalliq retsept bo'yicha kamayadi
+// Sotuv: tannarx snapshot qilinadi, masalliq retsept bo'yicha kamayadi
 function saveSale(){
-  const d = today();
+  const d = todayStr(), t = Date.now();
   db.products.forEach(p => {
     const q = cart[p.id];
     if (!q) return;
-    db.sales.push({id:uid(), date:d, pid:p.id, qty:q, price:p.price, cost:productCost(p.id)});
+    db.sales.push({id:uid(), date:d, t, pid:p.id, qty:q, price:p.price, cost:productCost(p.id)});
     (db.recipes[p.id] || []).forEach(r => {
       const ing = db.ingredients.find(i => i.id === r.iid);
       if (ing) ing.qty = Math.max(0, +(ing.qty - r.qty * q).toFixed(4));
@@ -378,18 +467,18 @@ function saveSale(){
   });
   save(); cart = {};
   if (tg) tg.HapticFeedback?.notificationOccurred('success');
-  render();
+  go('home');
 }
 
 function addExpense(){
   const amount = +document.getElementById('ea').value;
   if (!amount) return alert("Summani kiriting");
-  db.expenses.push({id:uid(), date:today(), cat:document.getElementById('ec').value, amount, note:document.getElementById('en').value});
+  db.expenses.push({id:uid(), date:todayStr(), t:Date.now(), cat:document.getElementById('ec').value, amount, note:document.getElementById('en').value});
   save(); render();
 }
 function delExpense(id){ db.expenses = db.expenses.filter(x => x.id !== id); save(); render(); }
 
-// Kirim: o'rtacha (weighted average) narx hisoblanadi
+// Kirim: o'rtacha (weighted average) narx
 function addIngredient(){
   const name  = document.getElementById('in').value.trim();
   const qty   = +document.getElementById('iq').value;
@@ -404,12 +493,8 @@ function addIngredient(){
   } else {
     db.ingredients.push({id:uid(), name, qty, unit, unitPrice: price ? price / qty : 0, min:1});
   }
-  if (price) db.expenses.push({id:uid(), date:today(), cat:'Masalliq', amount:price, note:name});
+  if (price) db.expenses.push({id:uid(), date:todayStr(), t:Date.now(), cat:'Masalliq', amount:price, note:`${name} ${qty} ${unit}`});
   save(); render();
-}
-function setPrice(id, v){
-  const p = db.products.find(x => x.id === id);
-  if (p){ p.price = +v || 0; save(); render(); }
 }
 function delIng(id){
   db.ingredients = db.ingredients.filter(i => i.id !== id);
@@ -417,7 +502,15 @@ function delIng(id){
   save(); render();
 }
 
-// Retsept
+function setPrice(id, v){
+  const p = db.products.find(x => x.id === id);
+  if (p){ p.price = +v || 0; save(); render(); }
+}
+function saveOwner(){
+  const v = document.getElementById('ow').value.trim();
+  if (v){ db.owner = v; save(); render(); }
+}
+
 function unitHint(){
   const ing = db.ingredients.find(i => i.id === document.getElementById('ri').value);
   document.getElementById('ru').textContent = ing ? UNIT_IN[ing.unit] : '';
@@ -439,12 +532,19 @@ function delRecipe(pid, iid){
   save(); render();
 }
 
+// Kunlik hisobotni Telegram'ning ulashish oynasi orqali yuborish
+function shareReport(){
+  const s = dayStats(todayStr());
+  const text = `📊 ${db.owner} — ${dmy(todayStr())}\nSotilgan: ${s.sold} ta\nTushum: ${fmt(s.rev)}\nTannarx: ${fmt(s.cogs)}\nXarajat: ${fmt(s.exp)}\nSof foyda: ${fmt(s.profit)}`;
+  const url = 'https://t.me/share/url?text=' + encodeURIComponent(text);
+  if (tg?.openTelegramLink) tg.openTelegramLink(url); else window.open(url, '_blank');
+}
+
+/* ---------- Render ---------- */
 function render(){
   renderTabs();
-  const t = tabsDef.find(x => x.id === tab);
-  document.getElementById('title').textContent = tab === 'home' ? '🥟 Somsaxona' : t.label;
   document.getElementById('app').innerHTML = screens[tab]();
-  if (tg){ tab === 'home' ? tg.BackButton.hide() : tg.BackButton.show(); }
+  if (tg){ tab === 'sale' ? tg.BackButton.show() : tg.BackButton.hide(); }
 }
 if (tg) tg.BackButton.onClick(() => go('home'));
 
