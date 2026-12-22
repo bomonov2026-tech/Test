@@ -56,4 +56,47 @@ final class TelegramService
             'chat_id' => $chatId,
         ];
     }
+
+    /** Bot API ga JSON so'rov. Natija "result" qismini qaytaradi. */
+    public static function call(string $method, array $params): mixed
+    {
+        $token = (string) Config::get('telegram.bot_token', '');
+        if ($token === '' || str_starts_with($token, 'CHANGE_ME')) {
+            throw new \RuntimeException('Telegram bot tokeni sozlanmagan.');
+        }
+        $ch = curl_init('https://api.telegram.org/bot' . $token . '/' . $method);
+        curl_setopt_array($ch, [
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => json_encode($params, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 20,
+            CURLOPT_CONNECTTIMEOUT => 10,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+        ]);
+        $body = curl_exec($ch);
+        $error = curl_error($ch);
+        curl_close($ch);
+        if ($body === false) {
+            throw new \RuntimeException('Telegram ulanish xatosi: ' . str_replace($token, '***', $error));
+        }
+        $json = json_decode((string) $body, true);
+        if (!is_array($json) || !($json['ok'] ?? false)) {
+            $description = is_array($json) ? (string) ($json['description'] ?? 'noma‘lum xato') : 'javob o‘qilmadi';
+            Logger::error('Telegram ' . $method . ' rad etdi', ['description' => $description]);
+            throw new \RuntimeException('Telegram xatosi: ' . str_replace($token, '***', $description));
+        }
+        return $json['result'] ?? null;
+    }
+
+    /** Shaxsiy chatga matn yuborish. $markup — inline_keyboard va boshqalar. */
+    public static function sendMessage(string $chatId, string $text, ?array $markup = null): void
+    {
+        $params = ['chat_id' => $chatId, 'text' => $text];
+        if ($markup !== null) {
+            $params['reply_markup'] = $markup;
+        }
+        self::call('sendMessage', $params);
+    }
 }

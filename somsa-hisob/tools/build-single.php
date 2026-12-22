@@ -134,6 +134,7 @@ $useSet = array_values(array_unique(array_merge($routeUses, [
     'use Somsa\Core\Response;',
     'use Somsa\Core\Router;',
     'use Somsa\Core\Security;',
+    'use Somsa\Services\TelegramService;',
 ])));
 sort($useSet, SORT_STRING);
 
@@ -320,6 +321,22 @@ function somsa_doctor(): int
     return $failed === 0 ? 0 : 1;
 }
 
+function somsa_webhook(): int
+{
+    $appUrl = rtrim((string) Config::get('app.url', ''), '/');
+    TelegramService::call('setWebhook', [
+        'url' => $appUrl . '/api/telegram/webhook',
+        'secret_token' => hash('sha256', (string) Config::get('telegram.bot_token', '')),
+        'allowed_updates' => ['message'],
+    ]);
+    TelegramService::call('setChatMenuButton', [
+        'menu_button' => ['type' => 'web_app', 'text' => 'Panel', 'web_app' => ['url' => $appUrl . '/']],
+    ]);
+    echo "Webhook o'rnatildi: {$appUrl}/api/telegram/webhook\n";
+    echo "Menyu tugmasi (Panel) o'rnatildi.\n";
+    return 0;
+}
+
 function somsa_cli(array $argv): int
 {
     $cmd = $argv[1] ?? 'help';
@@ -333,10 +350,14 @@ function somsa_cli(array $argv): int
     if ($cmd === 'doctor') {
         return somsa_doctor();
     }
+    if ($cmd === 'webhook') {
+        return somsa_webhook();
+    }
     echo "Foydalanish:\n"
         . "  php index.php doctor\n"
         . "  php index.php migrate\n"
-        . "  php index.php admin --name=\"Ism Familiya\" [--username=kanal_username]\n";
+        . "  php index.php admin --name=\"Ism Familiya\" [--username=kanal_username]\n"
+        . "  php index.php webhook\n";
     return 1;
 }
 

@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+date_default_timezone_set('Asia/Tashkent'); // ilova vaqt zonasi bilan bir xil bo'lishi kerak
+
 /**
  * SOMSA HISOB — end-to-end HTTP test (haqiqiy MySQL + haqiqiy HTTP so'rovlari).
  *

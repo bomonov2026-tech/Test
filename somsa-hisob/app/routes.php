@@ -11,6 +11,7 @@ use Somsa\Controllers\ProductionController;
 use Somsa\Controllers\ReportController;
 use Somsa\Controllers\SaleController;
 use Somsa\Controllers\SettingsController;
+use Somsa\Controllers\TelegramBotController;
 use Somsa\Controllers\TelegramController;
 use Somsa\Controllers\UserController;
 use Somsa\Core\Router;
@@ -59,6 +60,9 @@ return static function (Router $r): void {
     $r->add('POST', '/api/expenses', [ExpenseController::class, 'create'], ['role' => 'admin']);
     $r->add('PATCH', '/api/expenses/{id}', [ExpenseController::class, 'update'], ['role' => 'admin']);
     $r->add('DELETE', '/api/expenses/{id}', [ExpenseController::class, 'delete'], ['role' => 'admin']);
+
+    // Telegram bot webhook (Telegram serveridan; sarlavha orqali tekshiriladi)
+    $r->add('POST', '/api/telegram/webhook', [TelegramBotController::class, 'webhook'], ['auth' => false]);
 
     // Telegram kanal (faqat hisobchi tugmasi bosganda)
     $r->add('POST', '/api/telegram/send-report', [TelegramController::class, 'sendReport'], ['role' => 'admin']);

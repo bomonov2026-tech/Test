@@ -816,6 +816,58 @@ final class SettingsController
 
 }
 
+// ---- app/Controllers/TelegramBotController.php ----
+namespace Somsa\Controllers {
+
+
+
+
+use Somsa\Core\Config;
+use Somsa\Core\Context;
+use Somsa\Core\HttpException;
+use Somsa\Core\Logger;
+use Somsa\Core\Request;
+use Somsa\Core\Response;
+use Somsa\Services\TelegramService;
+
+/**
+ * Telegram bot webhook. Telegram yuborgan xabarlarni qabul qiladi.
+ * Himoya: setWebhook da secret_token = sha256(bot_token); so'rovda shu sarlavha bo'lishi shart.
+ */
+final class TelegramBotController
+{
+    public function webhook(Request $req, Context $ctx, array $p): Response
+    {
+        $expected = hash('sha256', (string) Config::get('telegram.bot_token', ''));
+        $given = (string) $req->header('x-telegram-bot-api-secret-token');
+        if ($given === '' || !hash_equals($expected, $given)) {
+            throw new HttpException(403, 'Ruxsat yo‘q.', 'forbidden');
+        }
+
+        $message = $req->body()['message'] ?? null;
+        $text = is_array($message) ? trim((string) ($message['text'] ?? '')) : '';
+        $isPrivate = is_array($message) && (($message['chat']['type'] ?? '') === 'private');
+
+        if ($isPrivate && str_starts_with($text, '/start')) {
+            $appUrl = rtrim((string) Config::get('app.url', ''), '/') . '/';
+            try {
+                TelegramService::sendMessage(
+                    (string) $message['chat']['id'],
+                    "SOMSA HISOB — ishlab chiqarish va buxgalteriya paneli.\nPanelni ochish uchun tugmani bosing.",
+                    ['inline_keyboard' => [[['text' => 'Panelni ochish', 'web_app' => ['url' => $appUrl]]]]]
+                );
+            } catch (\Throwable $e) {
+                // Telegram qayta yubormasligi uchun 200 qaytaramiz; xato logda.
+                Logger::error('Webhook javobi yuborilmadi', ['message' => $e->getMessage()]);
+            }
+        }
+
+        return Response::ok(['ok' => true]);
+    }
+}
+
+}
+
 // ---- app/Controllers/TelegramController.php ----
 namespace Somsa\Controllers {
 
@@ -3692,6 +3744,49 @@ final class TelegramService
             'chat_id' => $chatId,
         ];
     }
+
+    /** Bot API ga JSON so'rov. Natija "result" qismini qaytaradi. */
+    public static function call(string $method, array $params): mixed
+    {
+        $token = (string) Config::get('telegram.bot_token', '');
+        if ($token === '' || str_starts_with($token, 'CHANGE_ME')) {
+            throw new \RuntimeException('Telegram bot tokeni sozlanmagan.');
+        }
+        $ch = curl_init('https://api.telegram.org/bot' . $token . '/' . $method);
+        curl_setopt_array($ch, [
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => json_encode($params, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 20,
+            CURLOPT_CONNECTTIMEOUT => 10,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+        ]);
+        $body = curl_exec($ch);
+        $error = curl_error($ch);
+        curl_close($ch);
+        if ($body === false) {
+            throw new \RuntimeException('Telegram ulanish xatosi: ' . str_replace($token, '***', $error));
+        }
+        $json = json_decode((string) $body, true);
+        if (!is_array($json) || !($json['ok'] ?? false)) {
+            $description = is_array($json) ? (string) ($json['description'] ?? 'noma‘lum xato') : 'javob o‘qilmadi';
+            Logger::error('Telegram ' . $method . ' rad etdi', ['description' => $description]);
+            throw new \RuntimeException('Telegram xatosi: ' . str_replace($token, '***', $description));
+        }
+        return $json['result'] ?? null;
+    }
+
+    /** Shaxsiy chatga matn yuborish. $markup — inline_keyboard va boshqalar. */
+    public static function sendMessage(string $chatId, string $text, ?array $markup = null): void
+    {
+        $params = ['chat_id' => $chatId, 'text' => $text];
+        if ($markup !== null) {
+            $params['reply_markup'] = $markup;
+        }
+        self::call('sendMessage', $params);
+    }
 }
 
 }
@@ -3746,6 +3841,7 @@ use Somsa\Controllers\ProductionController;
 use Somsa\Controllers\ReportController;
 use Somsa\Controllers\SaleController;
 use Somsa\Controllers\SettingsController;
+use Somsa\Controllers\TelegramBotController;
 use Somsa\Controllers\TelegramController;
 use Somsa\Controllers\UserController;
 use Somsa\Core\Config;
@@ -3756,6 +3852,7 @@ use Somsa\Core\Request;
 use Somsa\Core\Response;
 use Somsa\Core\Router;
 use Somsa\Core\Security;
+use Somsa\Services\TelegramService;
 
 const SOMSA_ICON_B64 = 'PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMjU2M0VCIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMUQ0RUQ4Ii8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTYiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSIzMiIgeT0iNDQiIGZvbnQtZmFtaWx5PSJBcmlhbCxzYW5zLXNlcmlmIiBmb250LXNpemU9IjM2IiBmb250LXdlaWdodD0iNzAwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjZmZmIj5TPC90ZXh0Pjwvc3ZnPgo=';
 
@@ -5937,6 +6034,22 @@ function somsa_doctor(): int
     return $failed === 0 ? 0 : 1;
 }
 
+function somsa_webhook(): int
+{
+    $appUrl = rtrim((string) Config::get('app.url', ''), '/');
+    TelegramService::call('setWebhook', [
+        'url' => $appUrl . '/api/telegram/webhook',
+        'secret_token' => hash('sha256', (string) Config::get('telegram.bot_token', '')),
+        'allowed_updates' => ['message'],
+    ]);
+    TelegramService::call('setChatMenuButton', [
+        'menu_button' => ['type' => 'web_app', 'text' => 'Panel', 'web_app' => ['url' => $appUrl . '/']],
+    ]);
+    echo "Webhook o'rnatildi: {$appUrl}/api/telegram/webhook\n";
+    echo "Menyu tugmasi (Panel) o'rnatildi.\n";
+    return 0;
+}
+
 function somsa_cli(array $argv): int
 {
     $cmd = $argv[1] ?? 'help';
@@ -5950,10 +6063,14 @@ function somsa_cli(array $argv): int
     if ($cmd === 'doctor') {
         return somsa_doctor();
     }
+    if ($cmd === 'webhook') {
+        return somsa_webhook();
+    }
     echo "Foydalanish:\n"
         . "  php index.php doctor\n"
         . "  php index.php migrate\n"
-        . "  php index.php admin --name=\"Ism Familiya\" [--username=kanal_username]\n";
+        . "  php index.php admin --name=\"Ism Familiya\" [--username=kanal_username]\n"
+        . "  php index.php webhook\n";
     return 1;
 }
 
@@ -6016,6 +6133,7 @@ function somsa_routes(): \Closure
 
 
 
+
 /**
  * API marshrutlari.
  *  auth => false : ochiq (faqat login)
@@ -6060,6 +6178,9 @@ return static function (Router $r): void {
     $r->add('POST', '/api/expenses', [ExpenseController::class, 'create'], ['role' => 'admin']);
     $r->add('PATCH', '/api/expenses/{id}', [ExpenseController::class, 'update'], ['role' => 'admin']);
     $r->add('DELETE', '/api/expenses/{id}', [ExpenseController::class, 'delete'], ['role' => 'admin']);
+
+    // Telegram bot webhook (Telegram serveridan; sarlavha orqali tekshiriladi)
+    $r->add('POST', '/api/telegram/webhook', [TelegramBotController::class, 'webhook'], ['auth' => false]);
 
     // Telegram kanal (faqat hisobchi tugmasi bosganda)
     $r->add('POST', '/api/telegram/send-report', [TelegramController::class, 'sendReport'], ['role' => 'admin']);
