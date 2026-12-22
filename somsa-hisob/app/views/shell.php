@@ -21,11 +21,16 @@ $v = '20261222';
 </head>
 <body data-base="<?= htmlspecialchars($base, ENT_QUOTES, 'UTF-8') ?>" data-name="<?= $name ?>">
   <header class="topbar" id="topbar" hidden>
-    <div class="brand">
+    <div class="topbar-left">
+      <button class="icon-btn" id="menuBtn" type="button" aria-label="Menyu" title="Menyu">
+        <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <div class="brand">
       <span class="logo">S</span>
       <div>
         <div class="brand-title"><?= $name ?></div>
         <div class="brand-sub" id="brandSub"></div>
+      </div>
       </div>
     </div>
     <div class="topbar-actions">
@@ -42,7 +47,6 @@ $v = '20261222';
     <div class="boot"><div class="spinner"></div><p>Yuklanmoqda…</p></div>
   </main>
 
-  <nav class="tabbar" id="tabbar" hidden aria-label="Asosiy menyu"></nav>
   <div class="toast-wrap" id="toasts" aria-live="assertive"></div>
   <div class="sheet-wrap" id="sheetWrap" hidden></div>
 

@@ -9,7 +9,6 @@
 
   var state = { session: null, user: null, settings: {}, initData: '', booted: false };
   var app = document.getElementById('app');
-  var tabbar = document.getElementById('tabbar');
   var topbar = document.getElementById('topbar');
   var sheetWrap = document.getElementById('sheetWrap');
 
@@ -208,8 +207,6 @@
     document.body.classList.toggle('viewer', me.user.role !== 'admin');
     document.getElementById('brandSub').textContent = me.user.full_name + ' · ' + (me.user.role === 'admin' ? 'Hisobchi' : 'Kuzatuvchi');
     topbar.hidden = false;
-    tabbar.hidden = false;
-    renderTabs();
   }
 
   function tryLogin(code) {
@@ -234,7 +231,6 @@
   /* ---------- Ekranlar ---------- */
   function showMessage(title, text, isError) {
     topbar.hidden = true;
-    tabbar.hidden = true;
     app.innerHTML =
       '<div class="login"><div class="login-card">' +
       '<div class="logo">S</div><h1>' + esc(title) + '</h1>' +
@@ -247,7 +243,6 @@
 
   function showLogin(errorText) {
     topbar.hidden = true;
-    tabbar.hidden = true;
     app.innerHTML =
       '<section class="login"><div class="login-card">' +
       '<div class="logo">S</div><h1>' + esc(APP_NAME) + '</h1>' +
@@ -278,13 +273,21 @@
     showMessage('Telegram ichida oching', 'Bu ilova faqat Telegram Web App ichida ishlaydi. Botdagi «Panel» tugmasini bosing.', false);
   }
 
-  /* ---------- Tabbar va marshrut ---------- */
-  function renderTabs() {
+  /* ---------- Menyu va marshrut ---------- */
+  function openMenu() {
     var current = currentRoute();
-    tabbar.innerHTML = TABS.map(function (t) {
-      return '<button class="nav-item' + (t.id === current ? ' active' : '') + '" data-route="' + t.id + '" type="button">' +
+    var items = TABS.slice();
+    if (state.user && state.user.role === 'admin') items.push({ id: 'admin', label: 'Boshqaruv', icon: 'check' });
+    var body = openSheet('Menyu', '<div class="menu-list">' + items.map(function (t) {
+      return '<button class="menu-item' + (t.id === current ? ' active' : '') + '" data-route="' + t.id + '" type="button">' +
         icon(t.icon) + '<span>' + esc(t.label) + '</span></button>';
-    }).join('');
+    }).join('') + '</div>');
+    body.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('[data-route]');
+      if (!btn) return;
+      closeSheet();
+      go(btn.getAttribute('data-route'));
+    });
   }
 
   function currentRoute() {
@@ -312,7 +315,6 @@
     var arg = parts[1];
     var pages = window.SomsaPages || {};
     var page = pages[name] || pages.dashboard;
-    renderTabs();
     closeSheet();
     app.innerHTML = '<div class="boot"><div class="spinner"></div><p>Yuklanmoqda…</p></div>';
     window.scrollTo(0, 0);
@@ -388,10 +390,7 @@
   window.Somsa = helpers;
 
   /* ---------- Hodisalar ---------- */
-  tabbar.addEventListener('click', function (ev) {
-    var btn = ev.target.closest('[data-route]');
-    if (btn) go(btn.getAttribute('data-route'));
-  });
+  document.getElementById('menuBtn').addEventListener('click', openMenu);
   sheetWrap.addEventListener('click', function (ev) {
     if (ev.target === sheetWrap || ev.target.closest('[data-close]')) closeSheet();
   });
