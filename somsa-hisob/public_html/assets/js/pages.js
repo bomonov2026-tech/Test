@@ -74,7 +74,7 @@
         head('Bosh sahifa', 'Bugun · ' + fmtDate(d.date)) +
         (products.length
           ? '<div class="kpis">' + products.map(function (p) {
-              return kpi(p.name, fmt(p.sold) + ' <small>dona sotildi</small>');
+              return kpi(p.name, fmt(p.sold) + ' <small>dona sotuvga chiqti</small>');
             }).join('') + '</div>'
           : '<p class="muted small">Mahsulot turlari hali qo‘shilmagan.</p>');
     });
