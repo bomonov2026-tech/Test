@@ -224,6 +224,12 @@ final class ReportService
             'net_profit_today' => $s['totals']['net_profit'],
             'low_stock' => $s['low_stock'],
             'low_stock_count' => (int) ($stockRows[0]['n'] ?? 0),
+            'products' => array_map(static fn (array $p): array => [
+                'id' => $p['product_id'],
+                'name' => $p['name'],
+                'category' => $p['category'],
+                'sold' => $p['sold'],
+            ], $s['products']),
         ];
     }
 }

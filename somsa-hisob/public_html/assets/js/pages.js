@@ -69,31 +69,14 @@
   /* ===================== BOSH SAHIFA ===================== */
   PAGES.dashboard = function (root) {
     return S.api('GET', '/dashboard').then(function (d) {
-      var low = d.low_stock || [];
+      var products = d.products || [];
       root.innerHTML =
         head('Bosh sahifa', 'Bugun · ' + fmtDate(d.date)) +
-        '<div class="kpis">' +
-          kpi('Bugungi ishlab chiqarish', fmt(d.produced_today) + ' <small>dona</small>') +
-          kpi('Bugungi sotuv', fmt(d.sold_today) + ' <small>dona</small>') +
-          kpi('Qolgan mahsulot', fmt(d.remaining) + ' <small>dona</small>', money(d.remaining_value) + ' tannarxda') +
-          kpi('Bugungi tushum', money(d.revenue_today)) +
-          kpi('Bugungi xarajat', money(d.expenses_today)) +
-          kpi('Bugungi sof foyda', money(d.net_profit_today), 'Tushum − tannarx − xarajat', true) +
-        '</div>' +
-        '<section class="card"><div class="card-head"><h2>Ombor ogohlantirishlari</h2>' +
-          chip(low.length + ' ta', low.length ? 'amber' : 'green') + '</div>' +
-          (low.length
-            ? '<div class="list">' + low.map(function (i) {
-                return row(esc(i.name), 'Minimal qoldiq: ' + fmt(i.min_qty, 2) + ' ' + esc(i.unit),
-                  '<span class="bad num">' + fmt(i.stock_qty, 2) + ' ' + esc(i.unit) + '</span>');
-              }).join('') + '</div>'
-            : '<p class="muted small">Barcha masalliqlar minimal qoldiqdan yuqori.</p>') +
-        '</section>' +
-        '<section class="card card-soft"><h3>Tezkor amallar</h3><div class="btn-row" style="margin-top:10px">' +
-          '<a class="btn secondary" href="#/production">Ishlab chiqarish</a>' +
-          '<a class="btn secondary" href="#/sales">Sotuv</a>' +
-          '<a class="btn secondary" href="#/reports">Hisobot</a>' +
-        '</div></section>';
+        (products.length
+          ? '<div class="kpis">' + products.map(function (p) {
+              return kpi(p.name, fmt(p.sold) + ' <small>dona sotildi</small>');
+            }).join('') + '</div>'
+          : '<p class="muted small">Mahsulot turlari hali qo‘shilmagan.</p>');
     });
   };
 
