@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Somsaxona</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+/* Tandir palitrasi: jigarrang, oltin, krem */
+:root{
+  --bg:#111827;
+  --sec:#0B1120;
+  --text:#F9FAFB;
+  --hint:#9CA3AF;
+  --brown:#1F2937;
+  --gold:#FACC15;
+  --link:#FACC15;
+  --btn:#1F2937;
+  --btn-text:#FACC15;
+  --sep:rgba(255,255,255,.1);
+  --green:#16A34A; --red:#DC2626;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;background:var(--sec);color:var(--text);padding-bottom:76px;min-height:100vh}
+header{position:sticky;top:0;background:var(--bg);color:var(--text);padding:14px 16px;font-size:18px;font-weight:700;letter-spacing:.2px;border-bottom:3px solid var(--gold);z-index:5;text-align:center}
+main{padding:12px}
+.section{background:var(--bg);border-radius:16px;margin-bottom:12px;overflow:hidden;box-shadow:0 1px 3px rgba(92,58,33,.08)}
+.section-title{font-size:13px;color:var(--brown);text-transform:uppercase;padding:14px 16px 6px;letter-spacing:.4px;font-weight:700}
+.row{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-top:1px solid var(--sep);gap:10px}
+.row:first-child{border-top:none}
+.row .sub{font-size:13px;color:var(--hint)}
+.col{flex-direction:column;align-items:stretch;gap:6px}
+.between{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--sep)}
+.stat{background:var(--bg);padding:14px 16px}
+.stat b{display:block;font-size:20px;margin-top:4px;color:var(--brown)}
+.stat span{font-size:13px;color:var(--hint)}
+.pos{color:var(--green)} .neg{color:var(--red)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px}
+.tile{background:var(--bg);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;border:1px solid var(--sep);box-shadow:0 2px 0 var(--gold)}
+.tile .name{font-weight:700;color:var(--brown);font-size:16px}
+.tile .price{font-size:13px;color:var(--hint)}
+.tile .margin{font-size:12px;color:var(--hint)}
+.counter{display:flex;align-items:center;justify-content:space-between}
+.counter button{width:38px;height:38px;border-radius:50%;border:none;background:var(--brown);color:var(--gold);font-size:22px;font-weight:700;cursor:pointer}
+.counter button:active{transform:scale(.92)}
+.counter output{font-size:18px;font-weight:600;min-width:28px;text-align:center}
+input,select{width:100%;padding:11px 12px;border:none;border-radius:10px;background:var(--sec);color:var(--text);font-size:16px;outline:none;min-width:0}
+.form{padding:12px 16px;display:grid;gap:10px}
+.btn{width:100%;padding:13px;border:none;border-radius:12px;background:var(--brown);color:var(--gold);font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 3px 0 #3B2414}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #3B2414}
+.tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--bg);border-top:1px solid var(--gold);padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{flex:1;background:none;border:none;padding:8px 0;color:var(--hint);font-size:11px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.tabs button .ic{font-size:20px}
+.tabs button.active{color:var(--gold);font-weight:700}
+.empty{text-align:center;color:var(--hint);padding:20px;font-size:14px}
+.del{background:none;border:none;color:var(--red);font-size:14px;cursor:pointer;margin-left:6px}
+.tile-summary{margin:0 12px}
+</style>
+</head>
+<body>
+<header id="title">Somsaxona</header>
+<main id="app"></main>
+<nav class="tabs" id="tabs"></nav>
+
+<script>
+const tg = window.Telegram?.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+
+const fmt = n => Math.round(n).toLocaleString('uz-UZ') + " so'm";
+const today = () => new Date().toISOString().slice(0,10);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const EMO = {p1:'🥩', p2:'🥔', p3:'🍄', p4:'🍗'};   // somsa turlari belgisi
+if (tg) { tg.setHeaderColor?.('#1F2937'); tg.setBackgroundColor?.('#111827'); }
+
+// ---------- Ma'lumotlar ----------
+const KEY = 'somsaxona_v1';
+let db = JSON.parse(localStorage.getItem(KEY) || 'null') || {
+  products: [
+    {id:'p1', name:"Go'shtli",     price:6000},
+    {id:'p2', name:'Kartoshkali',  price:4000},
+    {id:'p3', name:"Qo'ziqorinli", price:5000},
+    {id:'p4', name:'Tovuqli',      price:5500},
+  ],
+  sales: [], expenses: [], ingredients: [],
+  recipes: {}   // { productId: [ {iid, qty} ] }  qty — asosiy birlikda (kg / litr / dona)
+};
+// Eski versiya bilan moslik
+db.recipes = db.recipes || {};
+db.ingredients.forEach(i => { if (i.unitPrice == null) i.unitPrice = i.qty ? (i.price||0) / i.qty : 0; });
+const save = () => localStorage.setItem(KEY, JSON.stringify(db));
+
+// ---------- Birlik va tannarx ----------
+// Retseptda g / ml / dona kiritiladi, saqlashda kg / litr / dona ga aylanadi
+const UNIT_IN = {kg:'g', litr:'ml', dona:'dona'};
+const toBase  = (amt, unit) => unit === 'dona' ? amt : amt / 1000;
+const fmtAmt  = (q, unit) => unit === 'dona' ? `${+q.toFixed(2)} dona`
+                           : `${Math.round(q*1000)} ${UNIT_IN[unit]}`;
+
+// Bir dona somsaning tannarxi = Σ (retsept miqdori × masalliq o'rtacha narxi)
+function productCost(pid){
+  return (db.recipes[pid] || []).reduce((a, r) => {
+    const ing = db.ingredients.find(i => i.id === r.iid);
+    return a + (ing ? r.qty * (ing.unitPrice || 0) : 0);
+  }, 0);
+}
+// Sotuv bo'yicha tushum va tannarx (tannarx sotuv paytidagi snapshot)
+const revOf  = arr => arr.reduce((a,s) => a + s.qty * s.price, 0);
+const cogsOf = arr => arr.reduce((a,s) => a + s.qty * (s.cost || 0), 0);
+// Masalliq kirimi tannarxda hisobga olinadi, shuning uchun u "boshqa xarajat" emas
+const otherExpOf = arr => arr.filter(e => e.cat !== 'Masalliq').reduce((a,b) => a + b.amount, 0);
+
+let tab = 'home';
+let cart = {};
+let mainHandler = null;
+
+const tabsDef = [
+  {id:'home',    icon:'🏠', label:'Bosh'},
+  {id:'sale',    icon:'🥟', label:'Sotuv'},
+  {id:'expense', icon:'💸', label:'Xarajat'},
+  {id:'stock',   icon:'📦', label:'Masalliq'},
+  {id:'report',  icon:'📊', label:'Hisobot'},
+];
+
+function renderTabs(){
+  document.getElementById('tabs').innerHTML = tabsDef.map(t =>
+    `<button class="${t.id===tab?'active':''}" onclick="go('${t.id}')"><span class="ic">${t.icon}</span>${t.label}</button>`
+  ).join('');
+}
+
+function go(t){
+  tab = t; cart = {};
+  if (tg) tg.HapticFeedback?.selectionChanged();
+  render();
+}
+
+// Telegram MainButton: eski handlerni olib tashlab, yangisini qo'yamiz
+function setMain(text, handler){
+  if (!tg) return;
+  if (mainHandler){ tg.MainButton.offClick(mainHandler); mainHandler = null; }
+  if (text){
+    tg.MainButton.setText(text);
+    tg.MainButton.onClick(handler);
+    mainHandler = handler;
+    tg.MainButton.show();
+  } else tg.MainButton.hide();
+}
+
+const screens = {
+  home(){
+    setMain(null);
+    const s = db.sales.filter(x => x.date === today());
+    const e = db.expenses.filter(x => x.date === today());
+    const sold = s.reduce((a,b) => a + b.qty, 0);
+    const rev  = revOf(s);
+    const cogs = cogsOf(s);
+    const exp  = otherExpOf(e);
+    const profit = rev - cogs - exp;
+    const low = db.ingredients.filter(i => i.qty <= i.min);
+    return `
+    <div class="section">
+      <div class="section-title">Bugun, ${today()}</div>
+      <div class="stats">
+        <div class="stat"><span>Sotilgan</span><b>${sold} ta</b></div>
+        <div class="stat"><span>Tushum</span><b>${fmt(rev)}</b></div>
+        <div class="stat"><span>Tannarx</span><b>${fmt(cogs)}</b></div>
+        <div class="stat"><span>Boshqa xarajat</span><b>${fmt(exp)}</b></div>
+        <div class="stat" style="grid-column:span 2"><span>Sof foyda</span><b class="${profit>=0?'pos':'neg'}">${fmt(profit)}</b></div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-title">Tezkor amallar</div>
+      <div class="row" onclick="go('sale')"><span>🥟 Sotuv kiritish</span><span class="sub">›</span></div>
+      <div class="row" onclick="go('expense')"><span>💸 Xarajat qo'shish</span><span class="sub">›</span></div>
+      <div class="row" onclick="go('stock')"><span>📦 Masalliq va retsept</span><span class="sub">›</span></div>
+    </div>
+    ${low.length ? `
+    <div class="section">
+      <div class="section-title">⚠️ Kam qolgan</div>
+      ${low.map(i => `<div class="row"><span>${i.name}</span><span class="neg">${+i.qty.toFixed(2)} ${i.unit}</span></div>`).join('')}
+    </div>` : ''}`;
+  },
+
+  sale(){
+    const total = db.products.reduce((a,p) => a + (cart[p.id]||0) * p.price, 0);
+    const count = Object.values(cart).reduce((a,b) => a+b, 0);
+    setMain(count ? `Saqlash · ${count} ta · ${fmt(total)}` : null, saveSale);
+    return `
+    <div class="section-title">Somsa turlari</div>
+    <div class="grid">
+      ${db.products.map(p => {
+        const cost = productCost(p.id);
+        const has = (db.recipes[p.id]||[]).length > 0;
+        return `
+        <div class="tile">
+          <div>
+            <div class="name">${EMO[p.id]||'🥟'} ${p.name}</div>
+            <div class="price">${fmt(p.price)} / dona</div>
+            <div class="margin">${has ? `tannarx ${fmt(cost)} · foyda ${fmt(p.price-cost)}` : 'retsept yo\'q'}</div>
+          </div>
+          <div class="counter">
+            <button onclick="chg('${p.id}',-1)">−</button>
+            <output>${cart[p.id]||0}</output>
+            <button onclick="chg('${p.id}',1)">+</button>
+          </div>
+        </div>`;}).join('')}
+    </div>
+    ${count
+      ? `<div class="section tile-summary"><div class="row"><span>Jami</span><b>${fmt(total)}</b></div></div>`
+      : `<div class="empty">Somsa sonini tanlang</div>`}`;
+  },
+
+  expense(){
+    setMain(null);
+    const list = db.expenses.filter(x => x.date === today()).reverse();
+    return `
+    <div class="section">
+      <div class="section-title">Yangi xarajat</div>
+      <div class="form">
+        <select id="ec">
+          <option>Gaz / elektr</option><option>Ijara</option>
+          <option>Ish haqi</option><option>Transport</option><option>Boshqa</option>
+        </select>
+        <input id="ea" type="number" inputmode="numeric" placeholder="Summa, so'm">
+        <input id="en" placeholder="Izoh (ixtiyoriy)">
+        <button class="btn" onclick="addExpense()">Qo'shish</button>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-title">Bugungi xarajatlar</div>
+      ${list.length ? list.map(x => `
+        <div class="row">
+          <div><div>${x.cat}</div><div class="sub">${x.note||''}</div></div>
+          <div><b>${fmt(x.amount)}</b><button class="del" onclick="delExpense('${x.id}')">✕</button></div>
+        </div>`).join('')
+        : `<div class="empty">Hozircha xarajat yo'q</div>`}
+    </div>`;
+  },
+
+  stock(){
+    setMain(null);
+    const firstUnit = db.ingredients[0] ? UNIT_IN[db.ingredients[0].unit] : 'g';
+    return `
+    <div class="section">
+      <div class="section-title">Masalliq kirimi</div>
+      <div class="form">
+        <input id="in" placeholder="Nomi (masalan: Go'sht)">
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+          <input id="iq" type="number" inputmode="decimal" placeholder="Miqdor">
+          <select id="iu"><option>kg</option><option>dona</option><option>litr</option></select>
+          <input id="ip" type="number" inputmode="numeric" placeholder="Jami narx">
+        </div>
+        <button class="btn" onclick="addIngredient()">Kirim qilish</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Qoldiq</div>
+      ${db.ingredients.length ? db.ingredients.map(i => `
+        <div class="row">
+          <div><div>${i.name}</div><div class="sub">${fmt(i.unitPrice||0)} / ${i.unit}</div></div>
+          <div class="${i.qty<=i.min?'neg':''}"><b>${+i.qty.toFixed(2)} ${i.unit}</b><button class="del" onclick="delIng('${i.id}')">✕</button></div>
+        </div>`).join('')
+        : `<div class="empty">Masalliq qo'shilmagan</div>`}
+    </div>
+
+    <div class="section">
+      <div class="section-title">Retsept (1 dona uchun)</div>
+      ${db.ingredients.length ? `
+      <div class="form">
+        <select id="rp">${db.products.map(p => `<option value="${p.id}">${p.name}</option>`).join('')}</select>
+        <select id="ri" onchange="unitHint()">${db.ingredients.map(i => `<option value="${i.id}">${i.name} (${i.unit})</option>`).join('')}</select>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input id="ra" type="number" inputmode="decimal" placeholder="Miqdor">
+          <span id="ru" class="sub" style="white-space:nowrap">${firstUnit}</span>
+        </div>
+        <button class="btn" onclick="addRecipe()">Retseptga qo'shish</button>
+      </div>` : `<div class="empty">Avval masalliq kirim qiling</div>`}
+      ${db.products.map(p => {
+        const rs = db.recipes[p.id] || [];
+        const cost = productCost(p.id);
+        const margin = p.price - cost;
+        return `
+        <div class="row col">
+          <div class="between"><b>${p.name}</b>
+            <span class="sub">tannarx <b>${fmt(cost)}</b> · foyda <b class="${margin>=0?'pos':'neg'}">${fmt(margin)}</b></span>
+          </div>
+          ${rs.length ? rs.map(r => {
+            const ing = db.ingredients.find(i => i.id === r.iid);
+            if (!ing) return '';
+            return `<div class="between sub">
+              <span>${ing.name}: ${fmtAmt(r.qty, ing.unit)}</span>
+              <span>${fmt(r.qty*(ing.unitPrice||0))} <button class="del" onclick="delRecipe('${p.id}','${r.iid}')">✕</button></span>
+            </div>`;}).join('')
+          : `<div class="sub">Retsept kiritilmagan</div>`}
+        </div>`;}).join('')}
+    </div>`;
+  },
+
+  report(){
+    setMain(null);
+    const days = [...Array(7)].map((_,i) => new Date(Date.now() - i*864e5).toISOString().slice(0,10));
+    const sales = db.sales.filter(s => days.includes(s.date));
+    const exps  = db.expenses.filter(e => days.includes(e.date));
+    const rev  = revOf(sales);
+    const cogs = cogsOf(sales);
+    const exp  = otherExpOf(exps);
+    const rows = db.products.map(p => {
+      const ps = sales.filter(s => s.pid === p.id);
+      const q  = ps.reduce((a,b) => a + b.qty, 0);
+      const pr = ps.reduce((a,b) => a + b.qty * (b.price - (b.cost||0)), 0);
+      return `<div class="row"><span>${p.name}</span><span>${q} ta · ${fmt(revOf(ps))}<br><span class="sub">foyda ${fmt(pr)}</span></span></div>`;
+    }).join('');
+    return `
+    <div class="section">
+      <div class="section-title">So'nggi 7 kun</div>
+      <div class="stats">
+        <div class="stat"><span>Tushum</span><b>${fmt(rev)}</b></div>
+        <div class="stat"><span>Tannarx</span><b>${fmt(cogs)}</b></div>
+        <div class="stat"><span>Boshqa xarajat</span><b>${fmt(exp)}</b></div>
+        <div class="stat"><span>Sof foyda</span><b class="${rev-cogs-exp>=0?'pos':'neg'}">${fmt(rev-cogs-exp)}</b></div>
+      </div>
+    </div>
+    <div class="section"><div class="section-title">Turlar bo'yicha</div>${rows}</div>`;
+  }
+};
+
+function chg(id, d){
+  cart[id] = Math.max(0, (cart[id]||0) + d);
+  if (tg) tg.HapticFeedback?.impactOccurred('light');
+  render();
+}
+
+// Sotuv: somsa yoziladi, tannarx snapshot qilinadi, masalliq retsept bo'yicha kamayadi
+function saveSale(){
+  const d = today();
+  db.products.forEach(p => {
+    const q = cart[p.id];
+    if (!q) return;
+    db.sales.push({id:uid(), date:d, pid:p.id, qty:q, price:p.price, cost:productCost(p.id)});
+    (db.recipes[p.id] || []).forEach(r => {
+      const ing = db.ingredients.find(i => i.id === r.iid);
+      if (ing) ing.qty = Math.max(0, +(ing.qty - r.qty * q).toFixed(4));
+    });
+  });
+  save(); cart = {};
+  if (tg) tg.HapticFeedback?.notificationOccurred('success');
+  render();
+}
+
+function addExpense(){
+  const amount = +document.getElementById('ea').value;
+  if (!amount) return alert("Summani kiriting");
+  db.expenses.push({id:uid(), date:today(), cat:document.getElementById('ec').value, amount, note:document.getElementById('en').value});
+  save(); render();
+}
+function delExpense(id){ db.expenses = db.expenses.filter(x => x.id !== id); save(); render(); }
+
+// Kirim: o'rtacha (weighted average) narx hisoblanadi
+function addIngredient(){
+  const name  = document.getElementById('in').value.trim();
+  const qty   = +document.getElementById('iq').value;
+  const unit  = document.getElementById('iu').value;
+  const price = +document.getElementById('ip').value;
+  if (!name || !qty) return alert("Nomi va miqdorini kiriting");
+  const ex = db.ingredients.find(i => i.name.toLowerCase() === name.toLowerCase() && i.unit === unit);
+  if (ex){
+    const oldValue = ex.qty * (ex.unitPrice || 0);
+    ex.qty += qty;
+    if (price) ex.unitPrice = (oldValue + price) / ex.qty;
+  } else {
+    db.ingredients.push({id:uid(), name, qty, unit, unitPrice: price ? price / qty : 0, min:1});
+  }
+  if (price) db.expenses.push({id:uid(), date:today(), cat:'Masalliq', amount:price, note:name});
+  save(); render();
+}
+function delIng(id){
+  db.ingredients = db.ingredients.filter(i => i.id !== id);
+  Object.keys(db.recipes).forEach(pid => db.recipes[pid] = db.recipes[pid].filter(r => r.iid !== id));
+  save(); render();
+}
+
+// Retsept
+function unitHint(){
+  const ing = db.ingredients.find(i => i.id === document.getElementById('ri').value);
+  document.getElementById('ru').textContent = ing ? UNIT_IN[ing.unit] : '';
+}
+function addRecipe(){
+  const pid = document.getElementById('rp').value;
+  const iid = document.getElementById('ri').value;
+  const amt = +document.getElementById('ra').value;
+  const ing = db.ingredients.find(i => i.id === iid);
+  if (!amt || !ing) return alert("Miqdorni kiriting");
+  const list = db.recipes[pid] = db.recipes[pid] || [];
+  const qty = toBase(amt, ing.unit);
+  const ex = list.find(r => r.iid === iid);
+  if (ex) ex.qty = qty; else list.push({iid, qty});
+  save(); render();
+}
+function delRecipe(pid, iid){
+  db.recipes[pid] = (db.recipes[pid] || []).filter(r => r.iid !== iid);
+  save(); render();
+}
+
+function render(){
+  renderTabs();
+  const t = tabsDef.find(x => x.id === tab);
+  document.getElementById('title').textContent = tab === 'home' ? '🥟 Somsaxona' : t.label;
+  document.getElementById('app').innerHTML = screens[tab]();
+  if (tg){ tab === 'home' ? tg.BackButton.hide() : tg.BackButton.show(); }
+}
+if (tg) tg.BackButton.onClick(() => go('home'));
+
+render();
+</script>
+</body>
+</html>
