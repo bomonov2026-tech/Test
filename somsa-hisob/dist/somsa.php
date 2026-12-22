@@ -5963,17 +5963,16 @@ function somsa_migrate(): void
     echo "OK\nJami 1 ta migratsiya bajarildi.\n";
 }
 
-function somsa_create_admin(): int
+function somsa_create_admin(string $name, ?string $username): int
 {
-    $options = getopt('', ['name:', 'username::']);
-    $name = trim((string) ($options['name'] ?? ''));
-    $username = isset($options['username']) ? ltrim(trim((string) $options['username']), '@') : null;
+    $name = trim($name);
+    $username = $username !== null && $username !== '' ? ltrim(trim($username), '@') : null;
     if (mb_strlen($name, 'UTF-8') < 2) {
-        fwrite(STDERR, "Xato: --name=\"Ism Familiya\" majburiy.\n");
+        echo "Xato: --name=\"Ism Familiya\" majburiy.\n";
         return 1;
     }
     if ((int) Database::value("SELECT COUNT(*) FROM users WHERE role = 'admin'") > 0) {
-        fwrite(STDERR, "Xato: hisobchi (admin) allaqachon mavjud. Tizimda faqat bitta hisobchi bo'ladi.\n");
+        echo "Xato: hisobchi (admin) allaqachon mavjud. Tizimda faqat bitta hisobchi bo'ladi.\n";
         return 1;
     }
     $code = Security::generateAccessCode();
@@ -6034,7 +6033,7 @@ function somsa_doctor(): int
     }
     $checks[] = ['bot tokeni Telegram tomonidan qabul qilinadi' . ($tgMsg !== '' ? ' (' . $tgMsg . ')' : ''), $tgOk];
     $checks[] = ['MySQL ulanishi', $dbOk];
-    $checks[] = ['jadvallar yaratilgan (php index.php migrate)', $tables === 5];
+    $checks[] = ['jadvallar yaratilgan (migrate)', $tables === 5];
     $checks[] = ['hisobchi (admin) mavjud', $admins > 0];
 
     $failed = 0;
@@ -6070,7 +6069,8 @@ function somsa_cli(array $argv): int
         return 0;
     }
     if ($cmd === 'admin') {
-        return somsa_create_admin();
+        $options = getopt('', ['name:', 'username::']);
+        return somsa_create_admin((string) ($options['name'] ?? ''), isset($options['username']) ? (string) $options['username'] : null);
     }
     if ($cmd === 'doctor') {
         return somsa_doctor();
@@ -6086,8 +6086,47 @@ function somsa_cli(array $argv): int
     return 1;
 }
 
+function somsa_setup_web(): void
+{
+    $key = (string) Config::get('app.key', '');
+    if ($key === '' || str_contains($key, 'CHANGE_ME') || !hash_equals($key, (string) ($_GET['key'] ?? ''))) {
+        http_response_code(403);
+        header('Content-Type: text/plain; charset=utf-8');
+        echo "Ruxsat yo'q. To'g'ri key kerak: ?setup=...&key=APP_KEY\n";
+        return;
+    }
+    header('Content-Type: text/plain; charset=utf-8');
+    header('Cache-Control: no-store');
+    ob_start();
+    try {
+        switch ((string) $_GET['setup']) {
+            case 'doctor':
+                somsa_doctor();
+                break;
+            case 'migrate':
+                somsa_migrate();
+                break;
+            case 'admin':
+                somsa_create_admin((string) ($_GET['name'] ?? ''), isset($_GET['username']) ? (string) $_GET['username'] : null);
+                break;
+            case 'webhook':
+                somsa_webhook();
+                break;
+            default:
+                echo "Noma'lum amal. Mavjudlari: doctor, migrate, admin (name=...), webhook\n";
+        }
+    } catch (\Throwable $e) {
+        echo "\nXATO: " . $e->getMessage() . "\n";
+    }
+    echo ob_get_clean();
+}
+
 function somsa_web(): void
 {
+    if (isset($_GET['setup'])) {
+        somsa_setup_web();
+        return;
+    }
     $isHttps = (($_SERVER['HTTPS'] ?? 'off') === 'on') || (($_SERVER['SERVER_PORT'] ?? '') === '443');
     $isLocal = in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true);
     if (Config::isProduction() && !$isHttps && !$isLocal) {
