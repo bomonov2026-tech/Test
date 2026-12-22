@@ -70,19 +70,31 @@ if (tg) { tg.ready(); tg.expand(); }
 const fmt = n => Math.round(n).toLocaleString('uz-UZ') + " so'm";
 const today = () => new Date().toISOString().slice(0,10);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
-const EMO = {p1:'🥩', p2:'🥔', p3:'🍄', p4:'🍗'};   // somsa turlari belgisi
+const EMO = {p1:'🥩', p2:'🥩', p3:'🥩', p4:'🍗', p5:'🥟', p6:'🥟', p7:'🥟', p8:'🥬', p9:'🎃', p10:'🌰'};   // somsa turlari belgisi
 if (tg) { tg.setHeaderColor?.('#5C3A21'); tg.setBackgroundColor?.('#FFF7E8'); }
 
 // ---------- Ma'lumotlar ----------
-const KEY = 'somsaxona_v1';
+// Boshlang'ich ma'lumot: foydalanuvchi ro'yxati bo'yicha (narxlar 0, keyin kiritiladi)
+const DEFAULT_PRODUCTS = [
+  {id:'p1',  name:'Mol kotta',    price:0},
+  {id:'p2',  name:"Qo'y kotta",   price:0},
+  {id:'p3',  name:'Ot kotta',     price:0},
+  {id:'p4',  name:'Tovuq kotta',  price:0},
+  {id:'p5',  name:"Mol jo'p",     price:0},
+  {id:'p6',  name:"Qo'y jo'p",    price:0},
+  {id:'p7',  name:"Ot jo'p",      price:0},
+  {id:'p8',  name:"Ko'k jo'p",    price:0},
+  {id:'p9',  name:"Qovoq jo'p",   price:0},
+  {id:'p10', name:'Kunjut sedana', price:0},
+];
+const DEFAULT_INGREDIENTS = ["Mol go'shti","Qo'y go'shti","Tovuq go'shti","Ot go'shti",
+  "Salo yog'","Mol yog'","Un","Piyoz","Kartoshka","Ko'kat","Qovoq","Tuxum"]
+  .map((n,k) => ({id:'i'+(k+1), name:n, qty:0, unit: n==='Tuxum' ? 'dona' : 'kg', unitPrice:0, min:0}));
+
+const KEY = 'somsaxona_v2';
 let db = JSON.parse(localStorage.getItem(KEY) || 'null') || {
-  products: [
-    {id:'p1', name:"Go'shtli",     price:6000},
-    {id:'p2', name:'Kartoshkali',  price:4000},
-    {id:'p3', name:"Qo'ziqorinli", price:5000},
-    {id:'p4', name:'Tovuqli',      price:5500},
-  ],
-  sales: [], expenses: [], ingredients: [],
+  products: DEFAULT_PRODUCTS.map(p => ({...p})),
+  sales: [], expenses: [], ingredients: DEFAULT_INGREDIENTS.map(i => ({...i})),
   recipes: {}   // { productId: [ {iid, qty} ] }  qty — asosiy birlikda (kg / litr / dona)
 };
 // Eski versiya bilan moslik
@@ -156,7 +168,7 @@ const screens = {
     const cogs = cogsOf(s);
     const exp  = otherExpOf(e);
     const profit = rev - cogs - exp;
-    const low = db.ingredients.filter(i => i.qty <= i.min);
+    const low = db.ingredients.filter(i => i.min > 0 && i.qty <= i.min);
     return `
     <div class="section">
       <div class="section-title">Bugun, ${today()}</div>
@@ -254,6 +266,14 @@ const screens = {
       </div>
     </div>
 
+    <div class="section">
+      <div class="section-title">Somsa narxi (so'm / dona)</div>
+      ${db.products.map(p => `
+        <div class="row">
+          <span>${EMO[p.id]||'🥟'} ${p.name}</span>
+          <input type="number" inputmode="numeric" value="${p.price}" style="width:130px" onchange="setPrice('${p.id}',this.value)">
+        </div>`).join('')}
+    </div>
     <div class="section">
       <div class="section-title">Qoldiq</div>
       ${db.ingredients.length ? db.ingredients.map(i => `
@@ -373,6 +393,10 @@ function addIngredient(){
   }
   if (price) db.expenses.push({id:uid(), date:today(), cat:'Masalliq', amount:price, note:name});
   save(); render();
+}
+function setPrice(id, v){
+  const p = db.products.find(x => x.id === id);
+  if (p){ p.price = +v || 0; save(); render(); }
 }
 function delIng(id){
   db.ingredients = db.ingredients.filter(i => i.id !== id);
