@@ -1,0 +1,16 @@
+# Haqiqiy konfiguratsiya va sirlar — gitga kirmasin
+config/config.php
+.env
+
+# Ish vaqtidagi fayllar
+storage/logs/*
+!storage/logs/.gitkeep
+storage/tmp/*
+!storage/tmp/.gitkeep
+*.log
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
