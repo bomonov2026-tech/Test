@@ -37,3 +37,11 @@ data/      SQLite baza (avtomatik yaratiladi, git'ga kirmaydi)
    55 23 * * * php /yo‘l/somsa-app/index.php daily-report
    ```
    Bir kunda hisobot ikki marta yuborilmaydi.
+
+## Telegram Web App bot
+1. Sayt HTTPS orqali ochilishi kerak (masalan `https://sizning-domen.uz/somsa-app/index.php`).
+2. `TELEGRAM_BOT_TOKEN` muhit o‘zgaruvchisi o‘rnatilgan bo‘lsin.
+3. Admin sifatida kiring → **Sozlama** → **🤖 Botni ulash (Web App)**. Bu webhook va bot menyusini sayt manziliga ulaydi.
+4. Botga Telegram'da `/start` yozing — "🥟 Somsa xonani ochish" tugmasi chiqadi. Tugma ilovani Telegram ichida ochadi (kirish paroli bilan).
+
+Webhook so‘rovlari maxsus sir bilan tekshiriladi; boshqalar yuborgan so‘rovlar rad etiladi.

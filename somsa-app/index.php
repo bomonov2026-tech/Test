@@ -469,6 +469,20 @@ function handle_api(string $a): void {
               ->execute([(int)($b['tandir_id'] ?? 0)]);
             json_out(['ok' => true]);
 
+        case 'tg_setup_bot':   // webhook va menyu tugmasini o‘rnatadi (Web App)
+            $url = app_url();
+            if (substr($url, 0, 8) !== 'https://') fail('Telegram Web App uchun sayt HTTPS orqali ochilishi kerak', 422);
+            tg_call('setWebhook', [
+                'url' => $url,
+                'secret_token' => tg_webhook_secret(),
+                'allowed_updates' => ['message'],
+                'drop_pending_updates' => true,
+            ]);
+            tg_call('setChatMenuButton', [
+                'menu_button' => ['type' => 'web_app', 'text' => 'Menyu', 'web_app' => ['url' => $url]],
+            ]);
+            json_out(['ok' => true, 'url' => $url]);
+
         case 'tg_report':   // hisobotni hozir guruhga yuborish
             $r = send_daily_report($p, true);
             json_out(['ok' => true, 'result' => $r]);
@@ -587,6 +601,56 @@ function send_daily_report(PDO $p, bool $force = false): string {
     return 'sent';
 }
 
+/* ===== 2c. Telegram Web App bot ===== */
+/* Webhook sirrini token asosida hosil qilamiz (alohida sir saqlanmaydi). */
+function tg_webhook_secret(): string {
+    return hash_hmac('sha256', 'somsa-webhook', tg_token());
+}
+
+/* Telegram API chaqiruvi (JSON). Xato bo‘lsa RuntimeException. */
+function tg_call(string $method, array $params): array {
+    $token = tg_token();
+    if ($token === '') throw new RuntimeException('Bot tokeni sozlanmagan (TELEGRAM_BOT_TOKEN)');
+    $ch = curl_init('https://api.telegram.org/bot' . $token . '/' . $method);
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => json_encode($params, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+        CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT => 15,
+    ]);
+    $raw = curl_exec($ch);
+    $err = curl_error($ch);
+    curl_close($ch);
+    $j = is_string($raw) ? json_decode($raw, true) : null;
+    if (!is_array($j) || empty($j['ok'])) {
+        $why = is_array($j) && isset($j['description']) ? $j['description'] : ($err !== '' ? $err : 'noma’lum xato');
+        throw new RuntimeException('Telegram xatosi: ' . $why);
+    }
+    return $j;
+}
+
+/* Joriy sahifaning to‘liq manzili (so‘rov parametrlarisiz). Web App uchun HTTPS shart. */
+function app_url(): string {
+    $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+    $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+    $path = strtok($_SERVER['REQUEST_URI'] ?? '/index.php', '?');
+    return ($https ? 'https' : 'http') . '://' . $host . $path;
+}
+
+/* /start yoki /menu — ilovani ochadigan tugma */
+function handle_tg_update(array $u): void {
+    $msg = $u['message'] ?? null;
+    if (!$msg || !isset($msg['text'])) return;
+    $cmd = strtolower(explode('@', explode(' ', trim((string)$msg['text']))[0])[0]);
+    if ($cmd !== '/start' && $cmd !== '/menu') return;
+    tg_call('sendMessage', [
+        'chat_id' => $msg['chat']['id'],
+        'text' => 'Assalomu alaykum! Somsa xona paneli.',
+        'reply_markup' => ['inline_keyboard' => [[['text' => '🥟 Somsa xonani ochish', 'web_app' => ['url' => app_url()]]]]],
+    ]);
+}
+
 /* Cron: php /yo‘l/index.php daily-report */
 if (PHP_SAPI === 'cli') {
     if (($argv[1] ?? '') !== 'daily-report') {
@@ -605,6 +669,26 @@ if (PHP_SAPI === 'cli') {
 /* ===== 3. Ishga tushirish ===== */
 /* Somsa xona — kirish nuqtasi. Barcha so‘rovlar shu fayl orqali o‘tadi. */
 
+
+/* Telegram webhook: Telegram xabarlarini qabul qiladi (sir tokeni bilan tekshiriladi) */
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_GET['api'])) {
+    $upd = json_decode((string)file_get_contents('php://input'), true);
+    if (is_array($upd) && isset($upd['update_id'])) {
+        $got = $_SERVER['HTTP_X_TELEGRAM_BOT_API_SECRET_TOKEN'] ?? '';
+        if (tg_token() === '' || !hash_equals(tg_webhook_secret(), $got)) {
+            http_response_code(403);
+            exit;
+        }
+        try {
+            handle_tg_update($upd);
+        } catch (Throwable $e) {
+            error_log('somsa tg: ' . $e->getMessage());
+        }
+        http_response_code(200);
+        echo 'OK';
+        exit;
+    }
+}
 
 start_session();
 
@@ -625,6 +709,7 @@ header('Referrer-Policy: same-origin');
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#1c1917">
 <title>Somsa xona</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{
   --brand:#b45309; --brand2:#f59e0b; --ink:#1c1917; --mut:#78716c; --bg:#fafaf9;
@@ -1169,13 +1254,21 @@ nav.tabs button.on{color:var(--brand)}
           <button class="btn primary sm" id="tgSave">Guruh ID ni saqlash</button>
           <button class="btn ghost sm" id="tgSend" ${s.tg_token_set && s.tg_chat_id ? '' : 'disabled'}>📤 Hozir yuborish</button>
         </div>
+        <div class="sec"></div>
+        <div class="muted" style="font-size:13px">Telegram Web App: bot ichida "🥟 Somsa xonani ochish" tugmasi chiqadi. Sayt HTTPS bo‘lishi shart.</div>
+        <button class="btn primary sm" id="tgBot" style="align-self:flex-start" ${s.tg_token_set ? '' : 'disabled'}>🤖 Botni ulash (Web App)</button>
         <div class="muted" style="font-size:13px">Oxirgi yuborilgan: ${esc(s.tg_last_daily || '—')}. Har kuni avtomatik yuborish uchun serverda cron: <code>55 23 * * * php /yo‘l/index.php daily-report</code></div>
       </div>`;
   }
 
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-act],#sbSave,#paSave,#pvSave,#tgSave,#tgSend');
+    const t = e.target.closest('[data-act],#sbSave,#paSave,#pvSave,#tgSave,#tgSend,#tgBot');
     if (!t) return;
+    if (t.id === 'tgBot') return run(async () => {
+      if (!confirm('Bot webhook va menyu tugmasi shu sahifaga ulansinmi?')) return;
+      const r = await api('tg_setup_bot', { body: {} });
+      toast('Bot ulandi: ' + r.url);
+    });
     if (t.id === 'tgSave') return run(async () => {
       await api('settings_save', { body: { tg_chat_id: $('#tgc').value.trim() } });
       toast('Guruh ID saqlandi'); await refresh();
@@ -1219,6 +1312,9 @@ nav.tabs button.on{color:var(--brand)}
       case 'type-new': return openType(0);
     }
   });
+
+  /* Telegram ichida ochilganda: tayyor holat va to‘liq ekran */
+  if (window.Telegram && Telegram.WebApp) { Telegram.WebApp.ready(); Telegram.WebApp.expand(); }
 
   boot().catch(e => toast(e.message));
 })();
