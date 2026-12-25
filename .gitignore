@@ -4,3 +4,4 @@ app/data/
 app/composer.lock
 *.zip
 somsa/data/
+somsa-app/data/
