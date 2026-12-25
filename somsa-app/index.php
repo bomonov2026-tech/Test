@@ -34,8 +34,8 @@ header('Referrer-Policy: same-origin');
     <div class="logo">🥟</div>
     <h1 id="authTitle">Kirish</h1>
     <p id="authHint" class="hint"></p>
-    <input id="pw1" type="password" placeholder="Parol" autocomplete="current-password" required>
-    <input id="pw2" type="password" placeholder="Parolni takrorlang" autocomplete="new-password" class="hidden">
+    <input id="pw1" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" data-digits placeholder="Parol (raqamlar)" autocomplete="current-password" required>
+    <input id="pw2" class="pin hidden" type="password" inputmode="numeric" pattern="[0-9]*" data-digits placeholder="Parolni takrorlang" autocomplete="new-password">
     <button class="btn primary block" type="submit" id="authBtn">Kirish</button>
     <p id="authErr" class="err"></p>
   </form>

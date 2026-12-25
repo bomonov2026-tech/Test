@@ -50,13 +50,21 @@
     return j;
   }
 
+  /* Parol maydonlari: faqat raqam qabul qilinadi */
+  document.addEventListener('input', e => {
+    if (e.target.matches && e.target.matches('[data-digits]')) {
+      const clean = e.target.value.replace(/\D/g, '');
+      if (clean !== e.target.value) e.target.value = clean;
+    }
+  });
+
   /* ---------- kirish / sozlash ---------- */
   function showAuth(mode) {
     S.authMode = mode;
     const setup = mode === 'setup';
     $('#authTitle').textContent = setup ? 'Birinchi sozlash' : 'Kirish';
     $('#authHint').textContent = setup
-      ? 'Admin paroli o‘rnatilmagan. Admin paroli kamida 6 ta belgi bo‘lsin.'
+      ? 'Admin paroli o‘rnatilmagan. Admin paroli kamida 6 ta raqam bo‘lsin.'
       : 'Parolni kiriting. Admin — o‘zgartiradi, kuzatuvchi — faqat ko‘radi.';
     $('#pw2').classList.toggle('hidden', !setup);
     $('#pw1').autocomplete = setup ? 'new-password' : 'current-password';
@@ -364,11 +372,11 @@
       <h2 class="gh">Kirish parollari</h2>
       <div class="card" style="gap:10px">
         <label class="field" style="margin:0"><span>Admin paroli (yangilash)</span>
-          <input id="pa" type="password" placeholder="Yangi admin paroli (kamida 6 belgi)" autocomplete="new-password"></label>
+          <input id="pa" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" data-digits placeholder="Yangi admin paroli (kamida 6 raqam)" autocomplete="new-password"></label>
         <button class="btn primary sm" id="paSave" style="align-self:flex-start">Admin parolini yangilash</button>
         <div class="sec"></div>
         <label class="field" style="margin:0"><span>Kuzatuvchi paroli</span>
-          <input id="pv" type="password" placeholder="${s.viewer_enabled ? 'Yangi parol (yoki o‘chirish uchun bo‘sh qoldirib saqlang)' : 'Kuzatuvchi paroli (kamida 6 belgi)'}" autocomplete="new-password"></label>
+          <input id="pv" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" data-digits placeholder="${s.viewer_enabled ? 'Yangi parol (yoki o‘chirish uchun bo‘sh qoldirib saqlang)' : 'Kuzatuvchi paroli (kamida 6 raqam)'}" autocomplete="new-password"></label>
         <div class="muted" style="font-size:13px">Holat: ${s.viewer_enabled ? '✅ yoqilgan (faqat ko‘rish)' : '⛔ o‘chirilgan'}</div>
         <button class="btn primary sm" id="pvSave" style="align-self:flex-start">Kuzatuvchi parolini saqlash</button>
       </div>`;

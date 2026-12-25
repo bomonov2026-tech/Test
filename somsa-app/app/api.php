@@ -29,7 +29,8 @@ function needs_setup(PDO $p): bool {
 }
 
 function check_password_length(string $pw): void {
-    if (mb_strlen($pw) < MIN_PASSWORD) fail('Parol kamida ' . MIN_PASSWORD . ' ta belgidan iborat bo‘lsin', 422);
+    if (!preg_match('/^\d+$/', $pw)) fail('Parol faqat raqamlardan iborat bo‘lsin', 422);
+    if (strlen($pw) < MIN_PASSWORD) fail('Parol kamida ' . MIN_PASSWORD . ' ta raqamdan iborat bo‘lsin', 422);
 }
 
 /* Admin va kuzatuvchi paroli bir xil bo‘lmasligi kerak */
