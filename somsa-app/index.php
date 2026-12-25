@@ -8,8 +8,7 @@ declare(strict_types=1);
 
 date_default_timezone_set('Asia/Tashkent');
 
-const APP_ROOT     = __DIR__ . '/..';
-const DATA_DIR     = APP_ROOT . '/data';
+const DATA_DIR     = __DIR__ . '/data';   // baza shu papkada (ilova ichida)
 const TANDIR_COUNT = 5;      // tandirlar (katak) soni
 const DEFAULT_BAKE = 12;     // standart pishish vaqti, daqiqa
 const MIN_PASSWORD = 6;      // parol minimal uzunligi
@@ -247,6 +246,9 @@ function state(PDO $p): array {
         'settings' => [
             'default_bake' => (int)setting($p, 'default_bake', (string)DEFAULT_BAKE),
             'viewer_enabled' => (int)$p->query("SELECT COUNT(*) FROM users WHERE role = 'viewer'")->fetchColumn() > 0,
+            'tg_chat_id' => setting($p, 'tg_chat_id', ''),
+            'tg_token_set' => tg_token() !== '',
+            'tg_last_daily' => setting($p, 'tg_last_daily', ''),
         ],
     ];
 }
@@ -467,7 +469,16 @@ function handle_api(string $a): void {
               ->execute([(int)($b['tandir_id'] ?? 0)]);
             json_out(['ok' => true]);
 
+        case 'tg_report':   // hisobotni hozir guruhga yuborish
+            $r = send_daily_report($p, true);
+            json_out(['ok' => true, 'result' => $r]);
+
         case 'settings_save':
+            if (array_key_exists('tg_chat_id', $b)) {
+                $cid = trim((string)$b['tg_chat_id']);
+                if ($cid !== '' && !preg_match('/^-?\d{5,20}$/', $cid)) fail('Guruh ID noto‘g‘ri (masalan: -1001234567890)', 422);
+                set_setting($p, 'tg_chat_id', $cid);
+            }
             if (isset($b['default_bake'])) {
                 $v = (int)$b['default_bake'];
                 if ($v < 1 || $v > 120) fail('Pishish vaqti 1–120 daqiqa bo‘lsin', 422);
@@ -506,6 +517,88 @@ function run_api(string $a): void {
     } catch (Throwable $e) {
         error_log('somsa: ' . $e->getMessage());
         json_out(['ok' => false, 'error' => 'Server xatosi'], 500);
+    }
+}
+
+/* ===== 2b. Telegram: kunlik hisobot ===== */
+/* Bot tokeni faqat TELEGRAM_BOT_TOKEN muhit o‘zgaruvchisidan olinadi (kodga yozilmaydi). */
+function tg_token(): string {
+    $t = getenv('TELEGRAM_BOT_TOKEN');
+    return $t === false ? '' : trim($t);
+}
+
+function tg_send(string $chatId, string $text): void {
+    $token = tg_token();
+    if ($token === '') throw new RuntimeException('Bot tokeni sozlanmagan (TELEGRAM_BOT_TOKEN)');
+    if ($chatId === '') throw new RuntimeException('Guruh ID kiritilmagan');
+    if (mb_strlen($text) > 4000) $text = mb_substr($text, 0, 3990) . "\n…";
+
+    $ch = curl_init('https://api.telegram.org/bot' . $token . '/sendMessage');
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => ['chat_id' => $chatId, 'text' => $text],
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT => 15,
+    ]);
+    $raw = curl_exec($ch);
+    $err = curl_error($ch);
+    curl_close($ch);
+
+    $j = is_string($raw) ? json_decode($raw, true) : null;
+    if (!is_array($j) || empty($j['ok'])) {
+        $why = is_array($j) && isset($j['description']) ? $j['description'] : ($err !== '' ? $err : 'noma’lum xato');
+        throw new RuntimeException('Telegram xatosi: ' . $why);
+    }
+}
+
+function daily_report_text(PDO $p, int $s, int $e, string $day): string {
+    $r = report($p, $s, $e);
+    $lines = ['📊 Somsa xona — kunlik hisobot', 'Sana: ' . $day, '', 'Jami tayyorlangan: ' . $r['total'] . ' ta'];
+    foreach (['juftli' => 'Juftli somsa', 'katta' => 'Katta somsa'] as $cat => $title) {
+        $sum = 0;
+        foreach ($r['types'] as $t) if ($t['category'] === $cat) $sum += $t['total'];
+        $lines[] = '';
+        $lines[] = $title . ': ' . $sum . ' ta';
+        foreach ($r['types'] as $t) {
+            if ($t['category'] === $cat && $t['total'] > 0) $lines[] = '  • ' . $t['name'] . ' — ' . $t['total'] . ' ta';
+        }
+    }
+    $lines[] = '';
+    $lines[] = 'Sarflangan masalliqlar:';
+    if (!$r['ingredients']) $lines[] = '  — yo‘q';
+    foreach ($r['ingredients'] as $i) $lines[] = '  • ' . $i['name'] . ' — ' . fmt($i['used']) . ' ' . $i['unit'];
+
+    $low = $p->query('SELECT name, stock, unit FROM ingredients WHERE active = 1 AND min_stock > 0 AND stock <= min_stock ORDER BY id')->fetchAll();
+    if ($low) {
+        $lines[] = '';
+        $lines[] = '⚠️ Kam qolgan masalliqlar:';
+        foreach ($low as $l) $lines[] = '  • ' . $l['name'] . ' — ' . fmt((float)$l['stock']) . ' ' . $l['unit'];
+    }
+    return implode("\n", $lines);
+}
+
+/* Kunlik hisobotni guruhga yuboradi. Bir kunda bir marta (force bo‘lmasa). */
+function send_daily_report(PDO $p, bool $force = false): string {
+    $day = date('Y-m-d');
+    if (!$force && setting($p, 'tg_last_daily', '') === $day) return 'already';
+    $chat = setting($p, 'tg_chat_id', '');
+    tg_send($chat, daily_report_text($p, strtotime('today'), strtotime('tomorrow'), $day));
+    set_setting($p, 'tg_last_daily', $day);
+    return 'sent';
+}
+
+/* Cron: php /yo‘l/index.php daily-report */
+if (PHP_SAPI === 'cli') {
+    if (($argv[1] ?? '') !== 'daily-report') {
+        fwrite(STDERR, "Foydalanish: php index.php daily-report\n");
+        exit(2);
+    }
+    try {
+        echo send_daily_report(db()) . PHP_EOL;
+        exit(0);
+    } catch (Throwable $e) {
+        fwrite(STDERR, $e->getMessage() . PHP_EOL);
+        exit(1);
     }
 }
 
@@ -1066,12 +1159,32 @@ nav.tabs button.on{color:var(--brand)}
           <input id="pv" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" data-digits placeholder="${s.viewer_enabled ? 'Yangi parol (yoki o‘chirish uchun bo‘sh qoldirib saqlang)' : 'Kuzatuvchi paroli (kamida 6 raqam)'}" autocomplete="new-password"></label>
         <div class="muted" style="font-size:13px">Holat: ${s.viewer_enabled ? '✅ yoqilgan (faqat ko‘rish)' : '⛔ o‘chirilgan'}</div>
         <button class="btn primary sm" id="pvSave" style="align-self:flex-start">Kuzatuvchi parolini saqlash</button>
+      </div>
+      <h2 class="gh">Telegram guruhga kunlik hisobot</h2>
+      <div class="card" style="gap:10px">
+        <div class="muted" style="font-size:13px">Bot token: ${s.tg_token_set ? '✅ serverda sozlangan' : '⛔ TELEGRAM_BOT_TOKEN muhit o‘zgaruvchisi yo‘q'}</div>
+        <label class="field" style="margin:0"><span>Guruh ID</span>
+          <input id="tgc" inputmode="text" value="${esc(s.tg_chat_id)}" placeholder="-1001234567890" maxlength="21"></label>
+        <div class="row2" style="margin:0">
+          <button class="btn primary sm" id="tgSave">Guruh ID ni saqlash</button>
+          <button class="btn ghost sm" id="tgSend" ${s.tg_token_set && s.tg_chat_id ? '' : 'disabled'}>📤 Hozir yuborish</button>
+        </div>
+        <div class="muted" style="font-size:13px">Oxirgi yuborilgan: ${esc(s.tg_last_daily || '—')}. Har kuni avtomatik yuborish uchun serverda cron: <code>55 23 * * * php /yo‘l/index.php daily-report</code></div>
       </div>`;
   }
 
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-act],#sbSave,#paSave,#pvSave');
+    const t = e.target.closest('[data-act],#sbSave,#paSave,#pvSave,#tgSave,#tgSend');
     if (!t) return;
+    if (t.id === 'tgSave') return run(async () => {
+      await api('settings_save', { body: { tg_chat_id: $('#tgc').value.trim() } });
+      toast('Guruh ID saqlandi'); await refresh();
+    });
+    if (t.id === 'tgSend') return run(async () => {
+      if (!confirm('Bugungi hisobot guruhga yuborilsinmi?')) return;
+      await api('tg_report', { body: {} });
+      toast('Hisobot guruhga yuborildi'); await refresh();
+    });
     if (t.id === 'sbSave') return run(async () => {
       await api('settings_save', { body: { default_bake: +$('#sb').value } });
       toast('Saqlandi'); await refresh();

@@ -27,3 +27,13 @@ data/      SQLite baza (avtomatik yaratiladi, git'ga kirmaydi)
 ## Tekshirish
 - Admin kiradi → masalliq kiritadi, retsept to‘ldiradi, tandirga somsa joylaydi.
 - Kuzatuvchi paroli bilan kiradi → o‘zgartira olmaydi (API ham 403 qaytaradi).
+
+## Telegram guruhga kunlik hisobot
+1. Telegram'da bot yarating (@BotFather) va uni guruhga qo‘shing.
+2. Serverda bot tokenini muhit o‘zgaruvchisi sifatida bering (kodga yozmang), masalan Apache'da `SetEnv TELEGRAM_BOT_TOKEN ...` yoki PHP-FPM pool'da `env[TELEGRAM_BOT_TOKEN] = ...`.
+3. Sozlama bo‘limida guruh ID sini kiriting (masalan `-1001234567890`) va "Hozir yuborish" bilan tekshiring.
+4. Har kuni avtomatik yuborish uchun cron qo‘shing (23:55, Toshkent vaqti bilan server vaqti mos bo‘lsin):
+   ```
+   55 23 * * * php /yo‘l/somsa-app/index.php daily-report
+   ```
+   Bir kunda hisobot ikki marta yuborilmaydi.
