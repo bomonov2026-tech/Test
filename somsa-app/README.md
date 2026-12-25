@@ -10,16 +10,12 @@ Birinchi kirishda admin paroli o‘rnatiladi (kamida 6 belgi).
 
 ## Tuzilma
 ```
-index.php          kirish nuqtasi, sahifa qobig‘i
-app/bootstrap.php  sozlamalar, baza sxemasi, yordamchilar
-app/api.php        API (rollar tekshiruvi bilan)
-assets/app.js      frontend
-assets/app.css     uslub
-data/              SQLite baza (git'ga kirmaydi)
+index.php   butun ilova: backend (PHP), frontend (HTML/CSS/JS) — bitta fayl
+data/      SQLite baza (avtomatik yaratiladi, git'ga kirmaydi)
 ```
 
 ## O‘rnatish
-1. Fayllarni veb-serverga joylang (PHP 7.4+, `pdo_sqlite`, `fileinfo` kerak emas).
+1. `index.php` ni veb-serverga joylang (PHP 7.4+, `pdo_sqlite`).
 2. Sahifani oching — birinchi sozlash oynasi chiqadi.
 3. **Muhim:** `data/` papkasi veb orqali ochilmasligi kerak.
    - Apache: `data/.htaccess` avtomatik yaratiladi.
